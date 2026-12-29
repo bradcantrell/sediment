@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sediment user's guide</title>
+<meta name="description" content="How to use the river, coast and flume interfaces in Sediment, and how each simulation works.">
+<style>
+  :root {
+    --paper: #edf1f1; --sheet: #f8faf9; --ink: #17252c; --soft: #526269; --rule: #c6d1d1;
+    --water: #1b5f87; --sand: #96610f; --night: #0b0b14; --amber: #ffc864; --focus: #1b5f87;
+    --body: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", "Segoe UI", sans-serif;
+    --mono: "Courier New", Courier, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #10191e; --sheet: #17232a; --ink: #dfe7e8; --soft: #9badb3; --rule: #2d3d45; --water: #7fc0e6; --sand: #e0a94f; --focus: #7fc0e6; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--body); }
+  a { color: var(--water); text-underline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 12px; top: 12px; background: var(--sheet); padding: 8px 12px; z-index: 5; }
+
+  .page { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 32px 20px 32px 28px; font-size: 15px; line-height: 1.4; }
+  nav.toc .name { font-weight: 700; font-size: 18px; margin: 0 0 18px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc > ol > li { margin: 0 0 14px; }
+  nav.toc > ol > li > a, nav.toc .later { font-weight: 700; }
+  nav.toc ol ol { margin: 5px 0 0; padding-left: 12px; border-left: 2px solid var(--rule); }
+  nav.toc ol ol a { display: block; padding: 3px 0; color: var(--soft); }
+  nav.toc a { text-decoration: none; color: var(--ink); }
+  nav.toc a:hover { color: var(--water); text-decoration: underline; }
+  nav.toc a[aria-current] { color: var(--water); }
+  nav.toc .later { color: var(--soft); font-weight: 400; }
+
+  main { min-width: 0; padding: 40px 40px 120px; }
+  main > section > *, main > header > * { max-width: 68ch; }
+  main > section > figure, main > section > .pair, main > section > .panel, main > section > .tablewrap, main > section > details { max-width: 960px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.015em; margin: 0 0 14px; text-wrap: balance; }
+  h2 { font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; margin: 88px 0 14px; padding-top: 26px; border-top: 3px solid var(--ink); text-wrap: balance; }
+  main > section > h2 { max-width: 960px; }
+  h3 { font-size: 23px; line-height: 1.25; margin: 48px 0 8px; text-wrap: balance; }
+  h4 { font-size: 17px; margin: 26px 0 4px; }
+  p, ul, ol { margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  .lead { font-size: 20px; line-height: 1.5; }
+
+  /* A control's name is set as it looks in the app, so it can be matched to the screen. */
+  .ui { font: 700 0.84em/1 var(--mono); color: var(--amber); background: var(--night); padding: 3px 6px; border-radius: 3px; white-space: nowrap; }
+  kbd { font: 700 0.84em/1 var(--body); color: var(--ink); background: var(--sheet); border: 1px solid var(--soft); border-bottom-width: 3px; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
+
+  figure { margin: 22px 0 28px; }
+  figure img, figure video { display: block; width: 100%; height: auto; background: var(--night); border-radius: 4px; }
+  figcaption { font-size: 15px; line-height: 1.45; color: var(--soft); margin-top: 8px; max-width: 68ch; }
+  .still-note { display: none; font-size: 15px; color: var(--sand); margin: 8px 0 0; }
+  .no-video .still-note { display: block; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .pair figure { margin: 10px 0 20px; }
+  .panel { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; margin: 18px 0 26px; }
+  .panel img { width: 100%; height: auto; display: block; border-radius: 4px; }
+  dl { margin: 0; }
+  dt { margin: 0 0 3px; }
+  dd { margin: 0 0 13px; }
+
+  .map { position: relative; }
+  .map i { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: var(--amber); color: #17120a; font: 700 14px/26px var(--body); text-align: center; box-shadow: 0 0 0 3px #0b0b14; }
+  .key { columns: 2; column-gap: 32px; padding-left: 24px; max-width: 960px !important; }
+  .key li { break-inside: avoid; }
+
+  .try { border-left: 5px solid var(--sand); padding: 2px 0 2px 18px; margin: 22px 0; }
+  .try p:last-child, .try ol:last-child { margin-bottom: 0; }
+  .try h4 { margin-top: 0; }
+  details { background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; margin: 16px 0; }
+  summary { cursor: pointer; padding: 12px 18px; font-weight: 700; }
+  details > div { padding: 2px 18px 10px; }
+  details > div > * { max-width: 72ch; }
+  .eq { font: 17px/1.5 Cambria, "STIX Two Text", "Times New Roman", serif; margin: 8px 0 14px 20px; }
+  .tablewrap { overflow-x: auto; margin: 16px 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule); }
+  th { font-size: 15px; color: var(--soft); }
+  td.n { font-variant-numeric: tabular-nums; }
+  .diagram svg { display: block; width: 100%; height: auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; }
+  .diagram text { font: 15px var(--body); fill: var(--ink); }
+  .diagram .s { fill: var(--soft); }
+  .d-water { fill: var(--water); fill-opacity: 0.2; }
+  .d-ground { fill: var(--sand); fill-opacity: 0.5; }
+  .d-line { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+  .d-flow { stroke: var(--water); stroke-width: 3; fill: none; }
+  .d-fill { fill: var(--water); }
+  .d-wall { fill: var(--ink); fill-opacity: 0.78; }
+  .d-rule { stroke: var(--soft); stroke-width: 1; fill: none; }
+
+  @media (max-width: 900px) {
+    .page { display: block; }
+    nav.toc { position: static; height: auto; padding: 22px 20px 6px; border-bottom: 1px solid var(--rule); }
+    nav.toc ol ol { display: none; }
+    nav.toc > ol { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+    main { padding: 26px 20px 80px; }
+    h1 { font-size: 34px; } h2 { font-size: 28px; margin-top: 60px; }
+    .pair, .panel { grid-template-columns: minmax(0, 1fr); } .panel img { max-width: 320px; }
+    .key { columns: 1; }
+    .map i { width: 20px; height: 20px; font-size: 12px; line-height: 20px; box-shadow: 0 0 0 2px #0b0b14; }
+  }
+  @media print { nav.toc { display: none; } .page { display: block; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#start">Skip to the guide</a>
+<div class="page">
+<nav class="toc" aria-label="Contents">
+  <p class="name">Sediment user's guide</p>
+  <ol>
+    <li><a href="#start">Start here</a></li>
+    <li><a href="#tools">Shared tools</a>
+      <ol>
+        <li><a href="#screen">The screen</a></li>
+        <li><a href="#objects">Place and change objects</a></li>
+        <li><a href="#move">Zoom and pan</a></li>
+        <li><a href="#bed">Draw the bed</a></li>
+        <li><a href="#timeline">Timeline</a></li>
+        <li><a href="#look">Change how it looks</a></li>
+        <li><a href="#save">Save and reopen</a></li>
+        <li><a href="#keys">Keys</a></li>
+      </ol></li>
+    <li><a href="#river">River</a>
+      <ol>
+        <li><a href="#river-first">A first river</a></li>
+        <li><a href="#river-physics">Physics settings</a></li>
+        <li><a href="#river-height">Walls, sills and dams</a></li>
+        <li><a href="#river-rough">Paint rough ground</a></li>
+        <li><a href="#river-site">Use your own site</a></li>
+        <li><a href="#river-sculpt">Sculpt the ground</a></li>
+        <li><a href="#river-erosion">Let the bed move</a></li>
+        <li><a href="#river-surface">The water surface</a></li>
+        <li><a href="#river-how">How the river works</a></li>
+        <li><a href="#river-trust">How far to trust it</a></li>
+      </ol></li>
+    <li><span class="later">Coast, in preparation</span></li>
+    <li><span class="later">Flume, in preparation</span></li>
+    <li><span class="later">Full simulations, in preparation</span></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <h1>Sediment user's guide</h1>
+  <p class="lead">Sediment is a set of three sketching tools for water and the ground it moves. You draw, the water answers while you draw, and you see where sediment would settle and where it would wash away.</p>
+</header>
+
+<section id="start">
+  <h2>Start here</h2>
+  <p>Each interface looks at water in a different way. Pick the one that fits your question.</p>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Interface</th><th scope="col">What you see</th><th scope="col">Good for asking</th><th scope="col">Full simulation</th></tr>
+    <tr><td><a href="https://bradcantrell.github.io/sediment-interface/">River</a></td><td>A stretch of river from above</td><td>What does a pier, a planted island or a new channel do downstream?</td><td>OpenFOAM</td></tr>
+    <tr><td><a href="https://bradcantrell.github.io/coastal-sediment-interface/">Coast</a></td><td>A beach from above, with waves coming in</td><td>What does a storm take, and what does a groyne hold?</td><td>XBeach</td></tr>
+    <tr><td><a href="https://bradcantrell.github.io/flume-interface/">Flume</a></td><td>A slice through the water, as if through a glass wall</td><td>What happens over a weir, a reef or a bed of plants?</td><td>OpenFOAM</td></tr>
+  </table></div>
+  <p>All three open in a web browser with nothing to install. The Sediment desktop app holds the same three and adds two things, saving scenes as files and running a full simulation on your own computer. The setup guides for <a href="https://github.com/bradcantrell/sediment/blob/main/docs/mac.md">Mac</a>, <a href="https://github.com/bradcantrell/sediment/blob/main/docs/windows.md">Windows</a> and <a href="https://github.com/bradcantrell/sediment/blob/main/docs/linux.md">Linux</a> cover the app.</p>
+  <p>These are tools for exploring a design and comparing one version with another. They are not a substitute for an engineering study, and each chapter ends by saying what its model leaves out.</p>
+  <p>In this guide, a name set like <span class="ui">inflow</span> is a control, written as it appears on the screen. A name set like <kbd>M</kbd> is a key.</p>
+</section>
+
+<section id="tools">
+  <h2>Shared tools</h2>
+  <p>The river and the coast share one screen, so what you learn here works in both. The flume has its own drawing tools, which its chapter will cover.</p>
+
+  <h3 id="screen">The screen</h3>
+  <figure>
+    <div class="map">
+      <img src="media/overview.webp" width="1800" height="1406" alt="The river interface with three objects placed. The site fills the left and the controls run down the right.">
+      <i aria-hidden="true" style="left:30%;top:54%">1</i><i aria-hidden="true" style="left:57%;top:2.6%">2</i><i aria-hidden="true" style="left:74.4%;top:2.6%">3</i><i aria-hidden="true" style="left:74.4%;top:15%">4</i><i aria-hidden="true" style="left:74.4%;top:41%">5</i><i aria-hidden="true" style="left:74.4%;top:54.5%">6</i><i aria-hidden="true" style="left:74.4%;top:68%">7</i><i aria-hidden="true" style="left:74.4%;top:84.5%">8</i><i aria-hidden="true" style="left:74.4%;top:90%">9</i><i aria-hidden="true" style="left:74.4%;top:96.7%">10</i><i aria-hidden="true" style="left:9%;top:91.5%">11</i><i aria-hidden="true" style="left:3.4%;top:94%">12</i>
+    </div>
+    <figcaption>The river after a few minutes. The numbers match the list below.</figcaption>
+  </figure>
+  <ol class="key">
+    <li><b>The site</b>, seen from above. Water enters at the left. Each moving streak is a grain of sediment.</li>
+    <li><b>The run.</b> The time and the number of moving grains. Click the arrow for the rest.</li>
+    <li><b>Tabs</b> for the three interfaces, with <span class="ui">open</span> and <span class="ui">new</span> for scenes.</li>
+    <li><b>The ground in 3D.</b> Drag to turn it. <span class="ui">z-scale</span> exaggerates the heights in the picture only.</li>
+    <li><b>Physics.</b> How the water and the grains behave.</li>
+    <li><b>Surface.</b> Bring in a site of your own.</li>
+    <li><b>Render.</b> Colors, sizes and trails.</li>
+    <li><b>Toggles.</b> Ways of seeing, and the bed editor.</li>
+    <li><b>Timeline.</b> Make objects come and go.</li>
+    <li><b>Export.</b> Write the scene as a case for a full simulation.</li>
+    <li><b>Keys.</b> The list shows while the run is paused.</li>
+    <li><b>Guide.</b> A quick tour inside the interface.</li>
+  </ol>
+  <p>On a phone, or in a narrow window, the controls slide in from the <span class="ui">☰ controls</span> button and a bar of tools along the bottom does the work of the keys.</p>
+
+  <h3 id="objects">Place and change objects</h3>
+  <p>An object is anything solid that you put in the water, such as a boulder, a pier, a groyne or a wall. Choose a shape with a key, then click on the site.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/draw-objects.webp" src="media/draw-objects.mp4" aria-label="Clip. A circle, a rectangle and a freeform shape are placed in the river and the water bends around each one."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A circle, a rectangle and a freeform shape. Close a freeform shape by clicking its first corner again.</figcaption>
+  </figure>
+  <ul>
+    <li><kbd>1</kbd> is a circle, <kbd>2</kbd> a rectangle and <kbd>3</kbd> a freeform shape.</li>
+    <li><kbd>[</kbd> and <kbd>]</kbd> make the next circle or rectangle smaller or larger.</li>
+    <li><kbd>Esc</kbd> drops a freeform shape that you have not finished.</li>
+  </ul>
+  <p>Click an object to select it. An outline with square handles appears.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/edit-object.webp" src="media/edit-object.mp4" aria-label="Clip. A rectangle is moved, resized, turned and then lowered under the water with its height slider."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Move, resize and turn an object, then lower it until the river flows over the top.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Move</b> it by dragging it.</li>
+    <li><b>Resize</b> it by dragging a handle. On a freeform shape, drag a corner.</li>
+    <li><b>Turn</b> it by holding <kbd>Shift</kbd> and rolling the mouse wheel.</li>
+    <li><b>Change its height</b> with the slider that appears beside it.</li>
+    <li><b>Delete</b> it with <kbd>Backspace</kbd>. There is no undo in the river or the coast.</li>
+  </ul>
+
+  <h3 id="move">Zoom and pan</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/zoom-pan.webp" src="media/zoom-pan.mp4" aria-label="Clip. The view zooms in on one object, is dragged sideways and then returns to the whole site."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Zoom in on an object, drag the view, then press 0 to see the whole site again.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Zoom</b> with the mouse wheel, or slide two fingers on a trackpad, up to ten times.</li>
+    <li><b>Pan</b> by holding <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac) and dragging, by dragging with the middle button, or with the arrow keys.</li>
+    <li><b>See everything</b> again with <kbd>0</kbd>.</li>
+    <li><b>On a touch screen</b>, pinch to zoom and move two fingers to pan.</li>
+  </ul>
+
+  <h3 id="bed">Draw the bed</h3>
+  <p>The bed is the ground under the water. It starts flat. Press <kbd>M</kbd> or click <span class="ui">bed</span> to stop the run and open the bed editor.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/draw-bed.webp" src="media/draw-bed.mp4" aria-label="Clip. A rise is drawn in the long section, a notch is cut through it in cross section, and the river runs again and drops sediment in front of the rise."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A rise with a notch through it. Sediment builds up on the front of the rise, and what gets past goes through the notch.</figcaption>
+  </figure>
+  <ol>
+    <li>The strip along the bottom is the <b>long section</b>, the height of the ground from the left of the site to the right. Click to add points and drag them up or down.</li>
+    <li>Each point has a tall narrow strip above it. That is the <b>cross section</b> at that place, from the top bank to the bottom bank. Click in it to shape the ground from side to side. Farther right is higher.</li>
+    <li><kbd>Backspace</kbd> takes away the last point of the cross section you are working on, or the last station if you are not in one.</li>
+    <li>Press <kbd>M</kbd> again to go back to the water.</li>
+  </ol>
+  <p>The 3D view changes as you draw, which makes it easier to see what a section does. The bed editor is for drawn ground. When you use a site of your own, the site is the bed and the editor is put away.</p>
+
+  <h3 id="timeline">Timeline</h3>
+  <p>Without the timeline, every object is there all the time. Turn it on to test a sequence, such as a cofferdam that goes in and comes out, or a structure built in phases.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/timeline.webp" src="media/timeline.mp4" aria-label="Clip. The timeline is switched on, a bar is moved for each of two objects, and the objects appear and disappear as the red line passes."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Two objects, each in place for part of a 30 second loop. The red line is the present moment.</figcaption>
+  </figure>
+  <div class="panel">
+    <img src="media/panel-timeline.webp" width="642" height="142" alt="The timeline controls.">
+    <dl>
+      <dt><span class="ui">off</span></dt><dd>Click to turn the timeline on. A row appears at the top of the site for each object, numbered to match.</dd>
+      <dt><span class="ui">loop</span></dt><dd>The length of the cycle, from 30 seconds to 10 minutes in the river. The coast counts in years.</dd>
+      <dt><span class="ui">mode</span></dt><dd><b>loop</b> starts over at the end. <b>pingpong</b> runs forward and then back.</dd>
+    </dl>
+  </div>
+  <p>A bar that fills the whole row means the object is always there. Drag it and it becomes a short bar that you can place. Drag the end of a bar to change how long it lasts, and drag across an empty part of a row to add another. To remove a bar, click it and press <kbd>Backspace</kbd>.</p>
+
+  <h3 id="look">Change how it looks</h3>
+  <p>These controls change the picture and not the physics. Use them to make a drawing read clearly.</p>
+  <div class="panel">
+    <img src="media/panel-render.webp" width="642" height="490" alt="The render controls.">
+    <dl>
+      <dt><span class="ui">trail fade</span> <span class="ui">size</span></dt><dd>How quickly the trail behind a grain fades, and how large a grain is drawn. A low trail fade gives long trails.</dd>
+      <dt><span class="ui">slow</span> <span class="ui">fast</span> <span class="ui">color thresh</span></dt><dd>The colors for slow and fast grains, and the speed at which a grain takes the fast color.</dd>
+      <dt><span class="ui">depo size</span> <span class="ui">recent</span> <span class="ui">oldest</span></dt><dd>How deposits are drawn. The two colors show which sediment arrived last and which arrived first.</dd>
+      <dt><span class="ui">lowest</span> <span class="ui">highest</span></dt><dd>The colors of the ground by its height.</dd>
+      <dt><span class="ui">flow scale</span> <span class="ui">flow dens</span> <span class="ui">flow opacity</span></dt><dd>The arrows that <span class="ui">flow</span> turns on.</dd>
+      <dt><span class="ui">particles</span></dt><dd>How many grains are in play. More grains fill the picture and run slower.</dd>
+    </dl>
+  </div>
+  <div class="panel">
+    <img src="media/panel-toggles.webp" width="642" height="110" alt="The row of toggles.">
+    <dl>
+      <dt><span class="ui">grid</span> <span class="ui">flow</span></dt><dd>A grid over the site, and arrows for the direction and speed of the water.</dd>
+      <dt><span class="ui">elev</span></dt><dd>Writes heights on the ground. Each click moves on, from a coarse grid to a fine one, the fifteen highest points, the fifteen lowest and then off.</dd>
+      <dt><span class="ui">streak</span></dt><dd>Draws each grain as a line. Turn it off to see dots.</dd>
+      <dt><span class="ui">relief</span></dt><dd>Colors the ground by height under the water.</dd>
+      <dt><span class="ui">3d</span></dt><dd>Fills the screen with the ground in 3D.</dd>
+    </dl>
+  </div>
+  <div class="pair">
+    <figure><img src="media/view-relief.webp" width="1400" height="788" loading="lazy" alt="The river with the ground colored from blue for low to yellow for high."><figcaption>Relief on, over a drawn rise with a notch.</figcaption></figure>
+    <figure><img src="media/view-3d.webp" width="1400" height="788" loading="lazy" alt="The same ground filling the screen in three dimensions."><figcaption>The same ground in the large 3D view.</figcaption></figure>
+  </div>
+
+  <h3 id="save">Save and reopen</h3>
+  <ul>
+    <li><b>Your scene keeps itself.</b> Each interface remembers its own objects, bed and settings in your browser. When you come back they are where you left them, and the run starts again.</li>
+    <li><b>In the desktop app</b>, <b>File &gt; Save Scene</b> writes the scene to a file that you can share or reopen.</li>
+    <li><b>In a browser</b>, use <span class="ui">⬇ export case</span>. The ZIP holds the scene as well as the simulation, and <span class="ui">open</span> reads the ZIP back.</li>
+    <li><b>For a picture</b>, press <kbd>S</kbd>. It saves the site as a PNG image without the controls.</li>
+    <li><b>To begin again</b>, <span class="ui">new</span> clears the scene. <kbd>R</kbd> restarts the run and keeps your objects and bed.</li>
+  </ul>
+
+  <h3 id="keys">Keys</h3>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Key</th><th scope="col">What it does</th><th scope="col">Key</th><th scope="col">What it does</th></tr>
+    <tr><td><kbd>Space</kbd></td><td>Pause or run</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Circle, rectangle, freeform</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Restart the run</td><td><kbd>[</kbd> <kbd>]</kbd></td><td>Size of the next object</td></tr>
+    <tr><td><kbd>M</kbd></td><td>Bed editor</td><td><kbd>Shift</kbd> + wheel</td><td>Turn the selected object</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Flow arrows</td><td><kbd>Backspace</kbd></td><td>Delete what is selected</td></tr>
+    <tr><td><kbd>G</kbd></td><td>Grid</td><td><kbd>Esc</kbd></td><td>Let go, or leave the bed editor</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Save a picture</td><td><kbd>0</kbd></td><td>See the whole site</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Hide or show the key list</td><td><kbd>?</kbd></td><td>Open the quick tour</td></tr>
+  </table></div>
+  <p>If a key does nothing, click once on the site first. A slider or text box that you just used keeps the keyboard until you click somewhere else.</p>
+</section>
+
+<section id="river">
+  <h2>River</h2>
+  <p class="lead">A stretch of river from above. Water comes in at the left and leaves at the right, and the top and bottom edges hold it in like banks.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/river-deposits.webp" src="media/river-deposits.mp4" aria-label="Clip. A river flows around a round object and then squeezes between two walls. Sediment collects behind the round object and against the walls."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Water squeezes between two walls and speeds up, which shows as brighter streaks. Yellow deposits gather in the slack water behind the round object and in the corners.</figcaption>
+  </figure>
+
+  <h3 id="river-first">A first river</h3>
+  <div class="try">
+    <h4>Try this</h4>
+    <ol>
+      <li>Open the river, click <span class="ui">new</span> and press <kbd>Space</kbd> to start the water. The river always opens paused, with three objects already in it.</li>
+      <li>Press <kbd>1</kbd> and click on the site to place a round object. Drag it where you want it.</li>
+      <li>Watch for a minute. Grains collect behind it, where the water is slow.</li>
+      <li>Add a wall from the top bank that covers half the width. The water speeds up through what is left.</li>
+      <li>Move <span class="ui">inflow</span> up, then down, and watch which deposits survive.</li>
+    </ol>
+  </div>
+  <p>Almost everything in this model follows from two ideas. Water that is squeezed runs faster, and slow water drops its sediment.</p>
+
+  <h3 id="river-physics">Physics settings</h3>
+  <div class="panel">
+    <img src="media/panel-physics.webp" width="642" height="406" alt="The river's physics controls.">
+    <dl>
+      <dt><span class="ui">inflow</span></dt><dd>How fast the water comes in. Faster water carries grains farther and lifts more of what has settled.</dd>
+      <dt><span class="ui">friction</span></dt><dd>How rough the whole bed is. The river still carries all its water, but it runs slower near the ground, so more settles and less is lifted.</dd>
+      <dt><span class="ui">zone μ</span> <span class="ui">brush r</span></dt><dd>The roughness and the size of the friction brush. The sculpting brush uses the same size.</dd>
+      <dt><span class="ui">settle thresh</span> <span class="ui">settle prob</span></dt><dd>A grain can settle when the water is slower than the threshold. The second number is how likely it is to do so at each moment.</dd>
+      <dt><span class="ui">erode thresh</span> <span class="ui">erode prob</span></dt><dd>A settled grain can be lifted when the water is faster than this threshold, and how likely that is. It is on the same scale as <span class="ui">inflow</span>.</dd>
+      <dt><span class="ui">grid</span></dt><dd>How many cells the water is worked out on. A finer grid shows smaller eddies and needs a faster computer. Left alone, the page chooses for your machine.</dd>
+    </dl>
+  </div>
+  <p>With these settings you have a sketch in relative terms. The numbers have no real grain size or discharge behind them. To work in meters and cubic meters per second, <a href="#river-site">use a site of your own</a>.</p>
+
+  <h3 id="river-height">Walls, sills and dams</h3>
+  <p>Every object has a top. Select the object and use its <span class="ui">height</span> slider to set how far that top stands above or below the water.</p>
+  <ul>
+    <li><b>Above the water</b> it is a wall, and the river goes around it.</li>
+    <li><b>Under the water</b> it is a sill or a sunken rock. The river and its sediment pass over, faster because the water there is shallower.</li>
+    <li><b>Above the water and right across the river</b> it is a dam. The water backs up until it reaches the lowest top, then spills there.</li>
+  </ul>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/river-dam.webp" src="media/river-dam.mp4" aria-label="Clip. A dam crosses the whole river. Grains stop against it while the pond fills, then some pass over once the water spills."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A dam across the river. The pond fills first, then the water spills over and carries some grains with it. The rest settle against the wall.</figcaption>
+  </figure>
+  <p>Sediment that settles in the pond takes up room, so the pond fills and spills sooner as it silts up.</p>
+
+  <h3 id="river-rough">Paint rough ground</h3>
+  <p>Use roughness for a reed bed, a planted bank or a stretch of riprap that the water can cross but not easily.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/river-friction.webp" src="media/river-friction.mp4" aria-label="Clip. An orange patch of roughness is painted in midstream. The water turns aside around it and grains settle inside it."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A rough patch turns the river aside and collects sediment, mostly along its upstream edge.</figcaption>
+  </figure>
+  <ol>
+    <li>Set how rough the paint is with <span class="ui">zone μ</span> and how wide the brush is with <span class="ui">brush r</span>.</li>
+    <li>Click <span class="ui">fric</span> once. It reads <span class="ui">fric+</span>. Drag on the site to paint.</li>
+    <li>Click again for <span class="ui">fric-</span>, which rubs the paint off.</li>
+    <li>Click a third time to stop painting. Until you do, clicks on the site paint and do not place objects.</li>
+  </ol>
+
+  <h3 id="river-site">Use your own site</h3>
+  <p>The river can run on ground that you modeled in Rhino, Blender or another program, at its real size. The file is read on your own computer and is not uploaded.</p>
+
+  <h4>Prepare the model</h4>
+  <ul>
+    <li>Export it as an <b>OBJ</b> file with units in <b>meters</b>.</li>
+    <li>Model the ground as a mesh. Name its layer <b>terrain</b> or <b>ground</b> so it is recognized.</li>
+    <li>Put each pier, groyne or wall on a layer of its own. It comes in as an object that you can move and change.</li>
+    <li>A layer whose name starts with <b>rock</b>, <b>hard</b>, <b>paving</b>, <b>stone</b>, <b>concrete</b>, <b>riprap</b> or <b>revetment</b> becomes ground that the water cannot cut.</li>
+    <li>Layers named <b>inflow</b> and <b>outflow</b> mark where water enters and leaves. A number at the end of an inflow's name is its discharge, as in <b>inflow 60</b>.</li>
+  </ul>
+  <p>To practice first, <a href="media/practice-river.obj" download>download the practice river</a>. It is an invented valley, 480 by 270 meters, with an island and two bridge piers. The clips below use it.</p>
+
+  <h4>Place it and run</h4>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/surface-import.webp" src="media/surface-import.mp4" aria-label="Clip. A window is moved over an imported river valley, then the river runs on the ground inside the window."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Place the window on the stretch you want, then run the river on it. Water enters at the blue edge and leaves at the amber one.</figcaption>
+  </figure>
+  <ol>
+    <li>Click <span class="ui">import surface (.obj)</span> and choose the file.</li>
+    <li>Drag the window onto the stretch you want. Turn it with the round handle until the blue edge is upstream. Keep both edges on the model, because outside the model there is no ground for the river to enter through.</li>
+    <li>Set <span class="ui">site length (m)</span>. The number of cells stays the same, so a shorter site shows finer detail.</li>
+    <li>Set <span class="ui">water level (m)</span> on the model's own heights. For the practice river, use 0.</li>
+    <li>Set <span class="ui">discharge (m³/s)</span>. For the practice river, use 60.</li>
+    <li>Click <span class="ui">run on it</span>, then press <kbd>Space</kbd> if the run is paused.</li>
+  </ol>
+
+  <h4>Site settings</h4>
+  <div class="panel">
+    <img src="media/panel-surface.webp" width="642" height="952" loading="lazy" alt="The controls for an imported site.">
+    <dl>
+      <dt><span class="ui">upstream level (m)</span></dt><dd>Sets the water higher where it enters, so the surface slopes down the reach. Use it for a river that drops along its course.</dd>
+      <dt><span class="ui">discharge (m³/s)</span></dt><dd>How much water the river carries. With it set, every speed is in real meters per second.</dd>
+      <dt><span class="ui">roughness (Manning n)</span></dt><dd>How much the bed holds the water back. About 0.02 is smooth earth, 0.03 a clean natural channel and 0.05 a weedy or stony one.</dd>
+      <dt>openings</dt><dd>Where water comes in and goes out. Each has an edge, a stretch of that edge in meters, and for an inflow its own discharge. Click <span class="ui">+</span> to add a tributary that joins from the side.</dd>
+      <dt>the note at the bottom</dt><dd>The size of a cell, how much of the site is under water, the discharge and the speeds. Look here first when a result surprises you.</dd>
+    </dl>
+  </div>
+
+  <h3 id="river-sculpt">Sculpt the ground</h3>
+  <p>On a site of your own, you can shape the ground by hand while the river runs.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/sculpt.webp" src="media/sculpt.mp4" aria-label="Clip. The ground is raised in the channel, which narrows the river, and then lowered along the outer bank downstream."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Raised ground shows green and lowered ground violet. The river shifts as the ground changes.</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui">raise</span>, <span class="ui">lower</span> and <span class="ui">smooth</span> choose the brush. Hold the mouse down and the ground keeps changing. <kbd>Shift</kbd> swaps raise and lower.</li>
+    <li><span class="ui">sculpt (m/s)</span> is how fast the brush works at its center, and <span class="ui">brush r</span> is its size.</li>
+    <li><span class="ui">clear</span> takes off all your sculpting. Click the brush's button again to put the brush away.</li>
+    <li>The note counts your cut and fill in cubic meters.</li>
+  </ul>
+
+  <h3 id="river-erosion">Let the bed move</h3>
+  <p>Without erosion, grains settle on top of a site and the ground itself stays put. Turn on <span class="ui">erosion</span> and the water carries the ground, cutting some places and building others.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/erosion.webp" src="media/erosion.mp4" aria-label="Clip. The outer bank is marked as hard ground, erosion is switched on, and red cut areas and yellow built areas spread through the channel."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>About 40 hours of bed change in ten seconds, with 80 m³/s and 5 mm gravel. Cut ground is red and built ground yellow. The hatched bank is hard ground, so the river cuts elsewhere.</figcaption>
+  </figure>
+  <ul>
+    <li>Erosion needs a <b>discharge</b>.</li>
+    <li><span class="ui">grain size (mm)</span> sets how easily the bed moves. Coarse grains move less.</li>
+    <li><span class="ui">bed speed-up</span> runs the bed faster than the water, because a real bed takes hours or days to change. The note shows how much bed time has passed.</li>
+    <li><span class="ui">hard ground</span> marks rock, paving or a revetment with the brush. Hold <kbd>Shift</kbd> to rub it off.</li>
+    <li><span class="ui">reset bed</span> undoes the water's work and keeps your sculpting.</li>
+  </ul>
+  <div class="try">
+    <h4>If the river chokes</h4>
+    <p>With fine grains, a high discharge or a long run, sediment can fill the river where it enters, and the speeds climb to something no river does. Check the fastest speed in the note. If it passes a few meters per second, click <span class="ui">reset bed</span> and try a coarser grain or less water.</p>
+  </div>
+
+  <h3 id="river-surface">The water surface</h3>
+  <p>A site can treat the top of the water in two ways. Click <span class="ui">water surface: given</span> to change between them.</p>
+  <ul>
+    <li><b>Given.</b> The surface stays at the level you set, flat or evenly sloping. It is the faster and steadier choice, and it suits most design questions.</li>
+    <li><b>Worked out.</b> The water finds its own level. It slopes down the reach, backs up above a narrow place, floods low ground and spills over walls. It needs a discharge.</li>
+  </ul>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/water-surface.webp" src="media/water-surface.mp4" aria-label="Clip. A wall crosses the river. When the surface is worked out, the water rises behind the wall and spills over it along its length."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A wall across most of the river, its top 40 cm above the level that was set. Once the surface is worked out, the water rises 87 cm at most and 38 of the 60 m³/s goes over the wall.</figcaption>
+  </figure>
+  <p>Thin blue lines join points where the water stands equally high. Lines close together mean the surface falls quickly there. The note gives the step between lines and how much water is going over walls.</p>
+
+  <h3 id="river-how">How the river works</h3>
+  <p>Four ideas make up the model. The first three are in every river, and the fourth is for sites of your own.</p>
+
+  <h4>1. The same water that comes in must go out</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 300" role="img" aria-label="Left, a grid cell with arrows on its four sides, where the flow in equals the flow out. Right, a slice along the river where water speeds up over a rise in the bed.">
+      <g class="d-rule"><path d="M40 60H340M40 150H340M40 240H340M70 30V270M190 30V270M310 30V270"/></g>
+      <rect x="70" y="60" width="120" height="90" class="d-water"/><rect x="70" y="60" width="120" height="90" class="d-line"/>
+      <path class="d-flow" d="M42 105H88M172 105H206M130 138V160"/>
+      <path class="d-fill" d="M100 105l-14 -7v14zM218 105l-14 -7v14zM130 172l-7 -14h14z"/>
+      <text x="76" y="98">5</text><text x="168" y="98">4</text><text x="142" y="172">1</text>
+      <text x="200" y="182" class="s">5 comes in</text><text x="200" y="204" class="s">4 + 1 goes out</text>
+      <path class="d-water" d="M440 80H920V225C840 225 800 225 760 185C720 145 660 145 620 185C580 225 540 225 440 225Z"/>
+      <path class="d-ground" d="M440 225C540 225 580 225 620 185C660 145 720 145 760 185C800 225 840 225 920 225V265H440Z"/>
+      <path class="d-line" d="M440 80H920"/>
+      <path class="d-flow" d="M465 150H510M640 112H725M835 150H880"/>
+      <path class="d-fill" d="M524 150l-16 -8v16zM742 112l-18 -9v18zM894 150l-16 -8v16z"/>
+      <text x="455" y="185">deep and slow</text><text x="640" y="68">shallow and fast</text><text x="620" y="290" class="s">a slice along the river</text>
+    </svg>
+    <figcaption>The site is divided into cells. In each one, the water coming in through its sides equals the water going out. Where the river is narrow or shallow, the only way to pass the same amount is to go faster.</figcaption>
+  </figure>
+  <p>The model works with the average speed from the surface down to the bed, so it sees the river as a sheet with a depth. Many times a second it moves the flow along, slows it for friction and then adjusts all the speeds together until every cell balances. That last step is why an object on one bank is felt across the river at once.</p>
+
+  <h4>2. Grains follow the water and settle where it slows</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 190" role="img" aria-label="A speed scale. Below 0.2 grains settle, between 0.2 and 1.0 they are carried, and above 1.0 settled grains are lifted again.">
+      <rect x="60" y="70" width="110" height="34" class="d-ground"/><rect x="170" y="70" width="330" height="34" class="d-water"/><rect x="500" y="70" width="400" height="34" class="d-flow" style="fill:var(--water);fill-opacity:.45;stroke:none"/>
+      <path class="d-line" d="M60 104H900M60 98V114M170 60V114M500 60V114"/>
+      <text x="60" y="135">0</text><text x="150" y="135">0.20</text><text x="482" y="135">1.00</text><text x="785" y="135" class="s">speed of the water</text>
+      <text x="62" y="55">may settle</text><text x="215" y="55">moving grains travel on, settled grains stay</text><text x="600" y="55">settled grains may be lifted</text>
+      <text x="120" y="165" class="s">settle thresh</text><text x="452" y="165" class="s">erode thresh</text>
+    </svg>
+    <figcaption>Two thresholds, shown at their starting values, decide what happens to a grain. The water comes in at 2.5 on this scale.</figcaption>
+  </figure>
+  <p>Each streak is one grain. It rides with the water and wanders a little sideways, as eddies would carry it. Chance decides the exact moment it settles or lifts, and slower water makes settling more likely. A grain that hits an object can stick to it, and grains also settle on ground that you have drawn higher.</p>
+
+  <h4>3. What settles changes the river</h4>
+  <p>A deposit makes the river shallower, so the water over it speeds up. In time the bar grows more slowly, or the water turns aside and finds another way. This loop between the water and the ground is what makes the picture keep changing after you stop drawing.</p>
+
+  <h4>4. On a real site, the bed follows measured rules</h4>
+  <p>With a site, a discharge and erosion on, chance no longer moves the ground. The model works out how hard the water drags on the bed. If the drag is strong enough for the grain size you set, sediment moves, and more drag moves a great deal more. Each cell then gains or loses height by the difference between what arrives and what leaves. Banks steeper than 32 degrees slump. The streaks you still see only show the flow.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 960 250" role="img" aria-label="Two slices along a river with a wall. With a given surface the water is flat and stops at the wall. With a worked out surface the water stands higher upstream and spills over the wall.">
+      <path class="d-water" d="M40 95H440V200H40Z"/><path class="d-ground" d="M40 200H440V225H40Z"/><rect x="225" y="70" width="22" height="130" class="d-wall"/><path class="d-line" d="M40 95H225M247 95H440"/>
+      <text x="40" y="35">Given</text><text x="60" y="82" class="s">flat, at the level you set</text>
+      <path class="d-water" d="M520 42C600 43 660 45 705 48C722 50 732 60 742 92C780 95 850 96 920 97V200H520Z"/><path class="d-ground" d="M520 200H920V225H520Z"/><rect x="705" y="70" width="22" height="130" class="d-wall"/>
+      <path class="d-line" d="M520 42C600 43 660 45 705 48C722 50 732 60 742 92C780 95 850 96 920 97"/>
+      <text x="520" y="28">Worked out</text><text x="532" y="75" class="s">backs up behind</text><text x="760" y="82" class="s">spills over</text>
+    </svg>
+    <figcaption>The two ways of treating the top of the water, in a slice along the river. The heights are exaggerated.</figcaption>
+  </figure>
+
+  <details>
+    <summary>The equations and where they come from</summary>
+    <div>
+      <p><b>Flow.</b> The model is depth-averaged on a staggered grid, with speeds on the faces of the cells (Harlow and Welch 1965). The pressure is solved so that the depth times the speed balances in every cell.</p>
+      <p class="eq">∇ · (h <b>u</b>) = 0</p>
+      <p>The first grid is 160 by 90 cells. Finer grids of 322 by 182 and 646 by 366 use the graphics card where the browser allows it.</p>
+      <p><b>Friction on a site.</b> Manning's n sets the drag, so shallow water runs slower.</p>
+      <p class="eq">friction = g n² |<b>u</b>| <b>u</b> / h<sup>4/3</sup></p>
+      <p><b>Water surface.</b> When it is worked out, the method is a semi-implicit free surface (Casulli 1990). It takes long steps and stays stable. It smears hydraulic jumps and steep moving fronts.</p>
+      <p><b>Walls that spill.</b> The flow over each meter of wall is that of a broad-crested weir, where H is the height of the water above the top. It is reduced when the water below also stands above the top (Villemonte 1947).</p>
+      <p class="eq">q = 1.705 H<sup>3/2</sup></p>
+      <p><b>Bed movement on a site.</b> The drag on the bed is written as a Shields number, and the bedload follows Meyer-Peter and Müller (1948). Here s is 2.65 and d is the grain size.</p>
+      <p class="eq">θ = n² U² / ((s − 1) d h<sup>1/3</sup>)</p>
+      <p class="eq">q<sub>b</sub> = 8 (θ − 0.047)<sup>3/2</sup> √((s − 1) g d³)</p>
+      <p>The bed changes by the balance of what arrives and leaves (the Exner equation), with 40 percent of the bed taken as pore space.</p>
+      <p class="eq">0.6 ∂z/∂t = − ∇ · <b>q</b><sub>b</sub></p>
+      <p>Over hard ground, a sand layer thinner than 5 cm carries only its share, and bare rock gives nothing (Struiksma 1999).</p>
+      <p><b>Wandering of grains.</b> The sideways spread is close to the mixing measured in straight channels (Fischer and others 1979).</p>
+      <h4>Sources</h4>
+      <ul>
+        <li>Casulli, V. (1990). Semi-implicit finite difference methods for the two-dimensional shallow water equations. <i>Journal of Computational Physics</i>, 86(1), 56–74.</li>
+        <li>Fischer, H. B., List, E. J., Koh, R. C. Y., Imberger, J., and Brooks, N. H. (1979). <i>Mixing in Inland and Coastal Waters</i>. Academic Press.</li>
+        <li>Harlow, F. H., and Welch, J. E. (1965). Numerical calculation of time-dependent viscous incompressible flow of fluid with free surface. <i>Physics of Fluids</i>, 8(12), 2182–2189.</li>
+        <li>Meyer-Peter, E., and Müller, R. (1948). Formulas for bed-load transport. <i>Proceedings of the 2nd Meeting of the International Association for Hydraulic Structures Research</i>, Stockholm, 39–64.</li>
+        <li>Struiksma, N. (1999). Mathematical modelling of bedload transport over non-erodible layers. <i>Proceedings of the IAHR Symposium on River, Coastal and Estuarine Morphodynamics</i>, Genoa, 89–98.</li>
+        <li>Villemonte, J. R. (1947). Submerged-weir discharge studies. <i>Engineering News-Record</i>, 139, 866–869.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h3 id="river-trust">How far to trust it</h3>
+  <p>The river is good at showing where water speeds up, where it goes slack, and how one design compares with another. It is weaker on exact amounts, such as how deep a scour hole gets or how long a bar takes to form.</p>
+  <p>These are the checks that have been made.</p>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Compared with</th><th scope="col">Case</th><th scope="col">Result</th></tr>
+    <tr><td>OpenFOAM, a full 3D simulation</td><td>A drawn rise and one round object</td><td class="n">Speeds differ by 11 percent of the inflow speed, with no overall bias. The pattern matches with a correlation of 0.82.</td></tr>
+    <tr><td>OpenFOAM with a real free surface</td><td>Water over a wall 7.5 m thick</td><td class="n">122 cm above the wall, against 129 cm in OpenFOAM.</td></tr>
+    <tr><td>A more exact shallow-water solver</td><td>A straight channel, surface worked out</td><td class="n">The water rises 17.0 cm at the inflow, against 17.1 cm.</td></tr>
+    <tr><td>The same solver</td><td>A channel that narrows to a third</td><td class="n">The surface falls 68 cm through it, against 76 cm.</td></tr>
+  </table></div>
+  <p>The movement of the bed has not been checked against a measured river.</p>
+  <h4>What it leaves out</h4>
+  <ul>
+    <li><b>Anything vertical.</b> The speed is one average from top to bottom. The rolling flow in a bend, and the downward flow that digs a hole at the nose of a bridge pier, are not there. Expect real scour at a pier to be deeper than it appears here.</li>
+    <li><b>Fine sediment in suspension</b>, when the bed itself moves. Only sediment that travels along the bed is counted, so silt and fine sand would travel farther than shown.</li>
+    <li><b>Mixed grain sizes.</b> A site has one grain size at a time.</li>
+    <li><b>Banks with roots or cohesion.</b> A bank slumps like loose sand unless you mark it as hard ground.</li>
+  </ul>
+  <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for OpenFOAM. OpenFOAM works out the water in three dimensions and does not move the sediment. The chapter on full simulations will explain how to run it and read the comparison.</p>
+</section>
+</main>
+</div>
+<script>
+  // One clip plays at a time. If a clip cannot be loaded, its picture stays and a note says why.
+  const clips = [...document.querySelectorAll('video')];
+  for (const v of clips) {
+    v.addEventListener('play', () => clips.forEach(o => { if (o !== v) o.pause(); }));
+    v.addEventListener('error', () => v.closest('figure').classList.add('no-video'));
+  }
+  // The contents list marks the part being read.
+  const links = new Map([...document.querySelectorAll('nav.toc a')].map(a => [a.hash.slice(1), a]));
+  const heads = [...links.keys()].map(id => document.getElementById(id)).filter(Boolean);
+  let on = null;
+  const mark = () => {
+    let cur = heads[0];
+    for (const h of heads) if (h.getBoundingClientRect().top < 140) cur = h;
+    if (cur === on) return;
+    if (on) links.get(on.id).removeAttribute('aria-current');
+    on = cur; links.get(on.id).setAttribute('aria-current', 'location');
+  };
+  addEventListener('scroll', mark, { passive: true }); mark();
+</script>
+</body>
+</html>
