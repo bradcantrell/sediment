@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Settings</title>
+<style>
+  body { margin: 0; background: #0a0c14; color: #cfd8e6; font: 12px/1.5 'Courier New', monospace; display: flex; flex-direction: column; height: 100vh; }
+  main { flex: 1; overflow: auto; padding: 12px 18px; }
+  h1, h2 { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 8px; color: #8cc8ff; }
+  h2 { font-size: 12px; margin: 0 0 4px; }
+  section { border-top: 1px solid #1d2433; padding: 12px 0; }
+  p { margin: 0 0 8px; color: #8a93a6; }
+  .choice { display: block; margin: 4px 0; cursor: pointer; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+  .row > label { width: 150px; flex: none; }
+  input[type=text], input[type=number], select { background: #141a26; color: #cfd8e6; border: 1px solid #2a3346; font: 12px 'Courier New', monospace; padding: 4px 6px; min-width: 0; }
+  input[type=text], select { flex: 1; } input[type=number] { width: 80px; }
+  button { background: #141a26; color: #cfd8e6; border: 1px solid #2a3346; font: 11px 'Courier New', monospace; padding: 4px 10px; cursor: pointer; }
+  button:hover, button:focus-visible, input:focus, select:focus { border-color: #8cc8ff; outline: none; }
+  button:disabled { opacity: .5; cursor: default; }
+  .say { min-height: 18px; color: #8a93a6; } .good { color: #7fd99a; } .bad { color: #ff8a80; }
+  footer { display: flex; gap: 8px; align-items: center; padding: 10px 18px; border-top: 1px solid #1d2433; }
+  #msg { flex: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Settings</h1>
+  <section>
+    <h2>Where cases run</h2>
+    <label class="choice"><input type="radio" name="where" value="local"> on this computer</label>
+    <label class="choice"><input type="radio" name="where" value="remote"> on another machine, over ssh</label>
+  </section>
+  <div id="local">
+    <section id="s-xbeach">
+      <h2>XBeach, for the coast</h2>
+      <div class="use">
+        <div class="row"><input type="text" id="xbeach" aria-label="XBeach program" placeholder="the XBeach program"><button data-choose="xbeach">choose</button><button data-find="xbeach">find</button><button data-test="xbeach">test</button></div>
+        <div class="row" id="pick-xbeach" hidden><select aria-label="XBeach programs found"></select></div>
+        <div class="say" id="say-xbeach" role="status"></div>
+      </div>
+      <p class="not" hidden></p>
+    </section>
+    <section id="s-openfoam">
+      <h2>OpenFOAM, for the river and the flume</h2>
+      <div class="use">
+        <div class="row"><input type="text" id="openfoam" aria-label="OpenFOAM folder" placeholder="the folder OpenFOAM is installed in"><button data-choose="openfoam">choose</button><button data-find="openfoam">find</button><button data-test="openfoam">test</button></div>
+        <div class="row" id="pick-openfoam" hidden><select aria-label="OpenFOAM installs found"></select></div>
+        <div class="say" id="say-openfoam" role="status"></div>
+      </div>
+      <p class="not" hidden></p>
+    </section>
+    <section>
+      <h2>Runs</h2>
+      <div class="row"><label for="folder">kept in</label><input type="text" id="folder"><button data-choose="folder">choose</button></div>
+      <div class="row"><label for="cores">cores for OpenFOAM</label><input type="number" id="cores" min="1" step="1"><span id="cpus"></span></div>
+      <div class="row"><label for="hours">stop a run after</label><input type="number" id="hours" min="0.1" step="any"><span>hours</span></div>
+    </section>
+  </div>
+  <div id="remote">
+    <section>
+      <h2>The other machine</h2>
+      <p>It has to have the solvers and the Sediment runner on it, and ssh has to reach it without asking for a password.</p>
+      <div class="row"><label for="host">machine</label><input type="text" id="host" placeholder="as you would type it after ssh"></div>
+      <div class="row"><label for="command">runner command</label><input type="text" id="command" placeholder="python3 /path/to/sediment-run"></div>
+      <div class="row"><button data-test="remote">test</button><span class="say" id="say-remote" role="status"></span></div>
+    </section>
+    <section>
+      <h2>Its shared folder</h2>
+      <p>Optional. It lets the folder button in Runs open a run's files from here.</p>
+      <div class="row"><label for="shareFrom">folder there</label><input type="text" id="shareFrom" placeholder="/data"></div>
+      <div class="row"><label for="shareTo">its address here</label><input type="text" id="shareTo" placeholder="smb://machine/data"></div>
+    </section>
+  </div>
+</main>
+<footer><button id="load">load from a file</button><span id="msg" class="say" role="status"></span><button id="cancel">cancel</button><button id="save">save</button></footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const LOCAL = ['xbeach', 'openfoam', 'folder', 'cores', 'hours'], REMOTE = ['host', 'command', 'shareFrom', 'shareTo'];
+const NOT = {
+  xbeach: 'Sediment does not run XBeach on this system. A coast case can still be saved as a ZIP and run on Windows or Linux.',
+  openfoam: 'Sediment does not run OpenFOAM on this system. A river or flume case can still be saved as a ZIP and run on a Mac or Linux.',
+};
+const say = (id, text, ok) => { const e = $(id); e.textContent = text || ''; e.classList.toggle('good', ok === true); e.classList.toggle('bad', ok === false); };
+const where = () => document.querySelector('input[name=where]:checked').value;
+function fill(s) {
+  document.querySelector('input[name=where][value=' + s.where + ']').checked = true;
+  for (const k of LOCAL) $(k).value = s.local[k];
+  for (const k of REMOTE) $(k).value = s.remote[k];
+  layout();
+}
+function read() {
+  const s = { where: where(), local: {}, remote: {} };
+  for (const k of LOCAL) s.local[k] = $(k).value;
+  for (const k of REMOTE) s.remote[k] = $(k).value;
+  return s;
+}
+function layout() { $('local').hidden = where() !== 'local'; $('remote').hidden = where() !== 'remote'; say('msg', ''); }
+async function busy(b, f) { b.disabled = true; try { await f(); } catch (e) { say('msg', String(e && e.message || e), false); } b.disabled = false; }
+async function test(what) { say('say-' + what, 'testing ...'); const r = await window.settings.test(what, read()); say('say-' + what, r.text, r.ok); }
+
+document.querySelectorAll('input[name=where]').forEach(r => { r.onchange = layout; });
+document.querySelectorAll('[data-choose]').forEach(b => { b.onclick = () => busy(b, async () => {
+  const what = b.dataset.choose, p = await window.settings.choose(what);
+  if (!p) return;
+  $(what).value = p; if (what !== 'folder') await test(what);
+}); });
+document.querySelectorAll('[data-test]').forEach(b => { b.onclick = () => busy(b, () => test(b.dataset.test)); });
+document.querySelectorAll('[data-find]').forEach(b => { b.onclick = () => busy(b, async () => {
+  const what = b.dataset.find; say('say-' + what, 'looking ...');
+  const got = await window.settings.find(what), row = $('pick-' + what), sel = row.querySelector('select');
+  row.hidden = got.length < 2; sel.textContent = '';
+  if (!got.length) return say('say-' + what, 'None found in the usual places. Choose it yourself if you have it.', false);
+  for (const p of got) { const o = document.createElement('option'); o.value = o.textContent = p; sel.append(o); }
+  sel.onchange = () => { $(what).value = sel.value; test(what); };
+  $(what).value = got[0]; await test(what);
+}); });
+for (const k of ['xbeach', 'openfoam']) $(k).oninput = () => say('say-' + k, '');
+$('load').onclick = () => busy($('load'), async () => { const r = await window.settings.load(); if (!r) return; if (r.error) return say('msg', r.error, false); fill(r.settings); say('msg', 'Loaded. Look it over, then save.', true); });
+$('cancel').onclick = () => window.settings.close();
+$('save').onclick = () => busy($('save'), async () => { const r = await window.settings.save(read()); if (r.ok) await window.settings.close(); else say('msg', r.error, false); });
+window.settings.get().then(({ settings, support, cpus, platform }) => {
+  for (const k of ['xbeach', 'openfoam']) if (!support[k]) { const s = $('s-' + k); s.querySelector('.use').hidden = true; const n = s.querySelector('.not'); n.hidden = false; n.textContent = NOT[k]; }
+  if (platform === 'darwin') $('openfoam').placeholder = 'OpenFOAM.app';
+  $('cores').max = cpus; $('cpus').textContent = 'of ' + cpus;
+  fill(settings); document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>

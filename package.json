@@ -1,0 +1,75 @@
+{
+  "name": "sediment-desktop",
+  "version": "0.7.1",
+  "private": true,
+  "description": "Desktop shell for the sediment interfaces (river, coast, flume). The pages are loaded unchanged.",
+  "homepage": "https://bradcantrell.github.io/sediment-interface/",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node dev/smoke.js",
+    "pages": "node dev/collect_pages.js",
+    "dist": "bash dev/dist.sh"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Brad Cantrell",
+  "build": {
+    "appId": "io.github.bradcantrell.sediment",
+    "productName": "Sediment",
+    "copyright": "Copyright (c) 2026 Bradley Cantrell",
+    "files": [
+      "main.js",
+      "runs.js",
+      "local.js",
+      "results.js",
+      "unsaved.js",
+      "build/icon.png",
+      "runs-preload.js",
+      "runs.html",
+      "settings.js",
+      "settings-preload.js",
+      "settings.html",
+      "LICENSE",
+      "package.json",
+      "vendor/**",
+      "pages/**"
+    ],
+    "artifactName": "Sediment-${version}-${os}-${arch}.${ext}",
+    "publish": null,
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "category": "Science",
+      "maintainer": "Brad Cantrell",
+      "executableName": "sediment"
+    }
+  }
+}
