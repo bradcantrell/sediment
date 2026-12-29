@@ -6,6 +6,8 @@ A desktop shell around the three sediment interfaces: river (`sediment-interface
 The pages are loaded as they are. Nothing in their repos changes for the desktop, so the web
 and the desktop stay one codebase.
 
+**To set it up and use it:** [Mac](docs/mac.md), [Windows](docs/windows.md), [Linux](docs/linux.md).
+
 ## What the shell adds
 
 - **The pages come from disk.** Each is served under its own address (`app://river/`,
