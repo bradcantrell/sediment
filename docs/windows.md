@@ -2,6 +2,8 @@
 
 Sediment opens the river, the coast and the flume in one window. On Windows it can also run coast cases with XBeach, a separate free program from Deltares. You can draw and explore without it.
 
+**The downloads are coming soon.** The releases page is still empty. Until they are there, the [river](https://bradcantrell.github.io/sediment-interface/), the [coast](https://bradcantrell.github.io/coastal-sediment-interface/) and the [flume](https://bradcantrell.github.io/flume-interface/) work in a web browser.
+
 **You need** 64-bit Windows 10 or 11.
 
 ## 1. Get Sediment

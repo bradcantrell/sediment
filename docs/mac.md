@@ -2,6 +2,8 @@
 
 Sediment opens the river, the coast and the flume in one window. On a Mac it can also run river and flume cases with OpenFOAM, a separate free program that you install once. You can draw and explore without it.
 
+**The downloads are coming soon.** The releases page is still empty. Until they are there, the [river](https://bradcantrell.github.io/sediment-interface/), the [coast](https://bradcantrell.github.io/coastal-sediment-interface/) and the [flume](https://bradcantrell.github.io/flume-interface/) work in a web browser.
+
 **You need** a Mac with Apple silicon and macOS 15 or later to run OpenFOAM. On an Intel Mac, Sediment opens and you can draw, but the OpenFOAM app below will not run.
 
 ## 1. Install Sediment

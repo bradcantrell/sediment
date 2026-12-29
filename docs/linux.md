@@ -2,6 +2,8 @@
 
 Sediment opens the river, the coast and the flume in one window. On Linux it can also run river and flume cases with OpenFOAM and coast cases with XBeach. Both are separate free programs, and you can install one, both or neither.
 
+**The downloads are coming soon.** The releases page is still empty. Until they are there, the [river](https://bradcantrell.github.io/sediment-interface/), the [coast](https://bradcantrell.github.io/coastal-sediment-interface/) and the [flume](https://bradcantrell.github.io/flume-interface/) work in a web browser.
+
 **You need** 64-bit Ubuntu or Debian. These steps were tried on Ubuntu, not on Debian.
 
 ## 1. Install Sediment
