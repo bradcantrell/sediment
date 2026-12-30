@@ -15,6 +15,8 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   const packed = process.env.SEDIMENT_APP;
   const args = (packed ? [] : [root]).concat('--user-data-dir=' + path.join(tmp, 'profile'));
   if (process.env.SEDIMENT_NO_SANDBOX) args.unshift('--no-sandbox');
+  // Under xvfb-run, keep to its screen. Electron takes Wayland where there is one, which put these windows on the real desktop.
+  if (/xvfb-run/.test(process.env.XAUTHORITY || '')) { args.push('--ozone-platform=x11'); delete process.env.WAYLAND_DISPLAY; }
   const eapp = await _electron.launch({ executablePath: packed || require(path.join(root, 'node_modules', 'electron')), args, env: Object.assign({}, process.env, { SEDIMENT_TEST: '1',
     // the run path (Run menu) with the runner started here, no ssh, no systemd, and no OpenFOAM, so a run fails at once
     SEDIMENT_RUN_LOCAL: process.env.SEDIMENT_RUNNER || 'node "' + path.join(root, 'dev', 'test_runner.js') + '"', SEDIMENT_RUN_INLINE: '1', SEDIMENT_RUNS: path.join(tmp, 'runs'), SEDIMENT_RUN_LOCKS: tmp, SEDIMENT_OPENFOAM: path.join(tmp, 'no-openfoam') }) });
@@ -76,13 +78,14 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   for (const id of ['river', 'flume']) {
     await main(({}, id) => global.sedimentTest.showModel(id), id); await ready(id);
     if (id === 'river') { await page.waitForFunction(() => typeof sceneSaveArmed !== 'undefined' && sceneSaveArmed === true); await page.evaluate(() => { obstacles.push({ type: 'circle', x: 0.3 * width, y: 0.3 * height, size: 44, rotation: 0, clips: [{ start: 0, dur: Infinity }] }); solidMaskDirty = true; }); }
-    else await page.evaluate(() => { scene.gauges.push({ id: 999, x: 3.21 }); });
+    else { await page.waitForFunction(() => booted); await page.evaluate(() => { scene.gauges.push({ id: 999, x: 3.21 }); }); }
     const before = await page.evaluate(() => typeof obstacles !== 'undefined' && location.hostname === 'river' ? obstacles.length : scene.gauges.length);
     const file = path.join(tmp, id + '.sediment.json');
     const ok = await main(({}, f) => global.sedimentTest.saveSceneTo(f), file);
     await main(({}, id) => global.sedimentTest.showModel(id === 'river' ? 'coast' : 'river'), id); await ready(id === 'river' ? 'coast' : 'river');
     await main(({}, f) => global.sedimentTest.openSceneFile(f), file); await again(() => ready(id));
-    await page.waitForTimeout(3000);
+    // it is there when it is there: a page builds itself again for this, which on a busy machine takes longer than any fixed wait
+    await again(() => page.waitForFunction(() => location.hostname === 'river' ? sceneSaveArmed && obstacles.some(o => o.size === 44) : booted && scene.gauges.some(g => g.x === 3.21), null, { timeout: 60000 })).catch(() => {});
     const after = await again(() => page.evaluate(() => location.hostname === 'river' ? [obstacles.length, obstacles.some(o => o.size === 44)] : [scene.gauges.length, scene.gauges.some(g => g.x === 3.21)]));
     check(ok && after[0] === before && after[1], `the ${id} scene goes to a file and comes back`, `${before} before, ${after[0]} after, the added one ${after[1] ? 'there' : 'missing'}`);
   }
@@ -90,10 +93,9 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   // 5a. a menu shortcut pressed over the page reaches the menu (the pages once kept every key, and on a Mac Cmd-Q did nothing)
   await main(({}) => global.sedimentTest.showModel('river')); await ready('river');
   await page.mouse.click(400, 400); await page.waitForTimeout(300);
-  // a window without the focus gets no shortcuts, as when several copies of this check run at once and take it from each other
   const inFront = await eapp.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.focus(); const f = w.isFocused(); for (const type of ['keyDown', 'keyUp']) w.webContents.sendInputEvent({ type, keyCode: '2', modifiers: ['control'] }); return f; });
   const k0 = Date.now(), keyOk = await page.waitForFunction(() => location.hostname === 'coast', null, { timeout: 30000 }).then(() => true, () => false);
-  check(keyOk, 'a menu shortcut pressed over the page reaches the menu', keyOk ? 'Ctrl+2 showed the coast page after ' + ((Date.now() - k0) / 1000).toFixed(1) + ' s' : inFront ? 'Ctrl+2 was kept by the page' : 'the window did not have the focus, run this check alone');
+  check(keyOk, 'a menu shortcut pressed over the page reaches the menu', keyOk ? 'Ctrl+2 showed the coast page after ' + ((Date.now() - k0) / 1000).toFixed(1) + ' s' : inFront ? 'Ctrl+2 was kept by the page' : 'the window never got the focus');
 
   // 5b. the speed report (Help menu) has the machine, the card and the page's own timings
   await main(({}) => global.sedimentTest.showModel('river')); await ready('river'); await page.evaluate(() => { paused = false; });
@@ -192,12 +194,13 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
 
   // 5f2. a result asked for while another page is still on its way: it was handed to the page being left, and lost
   const lost = [];
-  for (const wait of [0, 8, 50]) {
+  for (const wait of [0, 4, 8, 50]) {
+    await page.evaluate(() => { window._left = true; });                    // the coast page of the round before does not count
     await main(({}) => global.sedimentTest.showModel('flume')); await new Promise(r => setTimeout(r, wait));
     main(({}, id) => global.sedimentTest.openRunResult(id), hs.id).catch(() => {});
-    if (!await page.waitForFunction(() => location.hostname === 'coast' && typeof xbResult !== 'undefined' && !!xbResult, null, { timeout: 60000 }).then(() => true, () => false)) { lost.push(wait); break; }
+    if (!await page.waitForFunction(() => !window._left && location.hostname === 'coast' && typeof xbResult !== 'undefined' && !!xbResult, null, { timeout: 60000 }).then(() => true, () => false)) { lost.push(wait); break; }
   }
-  check(!lost.length, 'a result asked for while another page is loading is not lost', lost.length ? 'lost ' + lost[0] + ' ms after' : 'asked 0, 8 and 50 ms after');
+  check(!lost.length, 'a result asked for while another page is loading is not lost', lost.length ? 'lost ' + lost[0] + ' ms after' : 'asked 0, 4, 8 and 50 ms after');
 
   // 5g. unsaved changes: nothing is asked of a scene left alone, whatever the page does by itself
   const T5 = (fn, ...a) => main(({}, [fn, a]) => global.sedimentTest[fn](...a), [fn, a]);

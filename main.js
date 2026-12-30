@@ -101,13 +101,25 @@ function setTitle() {
 }
 
 // Another page. `asked` is true when the scene on this one has been dealt with already.
+// Load a page, and see that it comes. One asked for just as another arrives is dropped (ERR_FAILED) and the other
+// one stays, so when nothing is loading any more and the wrong page stands there, ask again.
+let goings = 0;
+async function goTo(id) {
+  const mine = ++goings; going = id;
+  for (let k = 0; k < 3; k++) {
+    win.loadURL('app://' + id + '/index.html').catch(() => {});
+    do { await new Promise(r => setTimeout(r, 250)); if (!win || mine !== goings || going !== id) return; } while (win.webContents.isLoadingMainFrame());
+  }
+  going = null;                                    // it does not come: leave things as they are
+}
+
 async function showModel(id, asked) {
   if (!win || !MODELS.some(m => m.id === id)) return false;
   if (currentId() !== id) {
     if (!asked && sceneFile && !await mayLeave('before you go to the ' + id + ' page')) return false;
     sceneFile = null;
   }
-  if (win) { going = id; win.loadURL('app://' + id + '/index.html'); }
+  if (win) goTo(id);
   return true;
 }
 
@@ -133,10 +145,11 @@ async function ask(o) {
 }
 
 // The page has finished loading, with its scene in it. (The load event alone does not say so: that of a page
-// left halfway can come after the next page has arrived and before it is built.)
+// left halfway can come after the next page has arrived and before it is built. The flume puts its own last scene
+// up once the graphics card has started, over anything given to it before that: it says so with `booted`.)
 async function whenReady(id) {
   for (let k = 0; k < 120 && win && currentId() === id; k++) {
-    if (await win.webContents.executeJavaScript("location.hostname === '" + id + "' && document.readyState === 'complete' && (typeof sceneSaveArmed === 'undefined' ? typeof captureScene === 'function' : sceneSaveArmed)", true).catch(() => false)) return;
+    if (await win.webContents.executeJavaScript("location.hostname === '" + id + "' && document.readyState === 'complete' && (typeof sceneSaveArmed !== 'undefined' ? sceneSaveArmed : typeof booted !== 'undefined' ? booted : typeof captureScene === 'function')", true).catch(() => false)) return;
     await new Promise(r => setTimeout(r, 250));
   }
 }
@@ -200,9 +213,9 @@ function parseSceneDoc(doc) {
 async function giveScene(p) {
   if (!await mayLeave('before ' + (p.file ? path.basename(p.file) : p.label || 'another scene') + ' opens')) return false;
   const ok = await win.webContents.executeJavaScript(
-    '(() => { try { if (typeof openSceneText !== "function") return false; const r = openSceneText(' + JSON.stringify(p.text) + '); return r === true || !!(r && r.ok); } catch (e) { return false; } })()', true);
+    '(() => { try { if (typeof openSceneText !== "function") return false; const r = openSceneText(' + JSON.stringify(p.text) + '); return r === true || !!(r && r.ok); } catch (e) { return false; } })()', true).catch(() => false);
   if (ok) { sceneFile = p.file; setTitle(); setTimeout(() => markSaved(p.id), 300); }     // the river and the coast load again with it
-  else dialog.showErrorBox('Not opened', 'The ' + p.id + ' page did not accept the scene in ' + (p.file ? path.basename(p.file) : p.label || 'that run') + '.');
+  else if (!going && win && currentId() === p.id) dialog.showErrorBox('Not opened', 'The ' + p.id + ' page did not accept the scene in ' + (p.file ? path.basename(p.file) : p.label || 'that run') + '.');
   return ok;
 }
 
@@ -347,7 +360,7 @@ function createWindow() {
     else if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  wc.on('did-navigate', () => { going = null; });
+  wc.on('did-navigate', () => { if (currentId() === going) going = null; });
   wc.on('did-finish-load', () => {
     setTitle();
     const id = currentId();
