@@ -140,8 +140,33 @@
         <li><a href="#river-how">How the river works</a></li>
         <li><a href="#river-trust">How far to trust it</a></li>
       </ol></li>
-    <li><span class="later">Coast, in preparation</span></li>
-    <li><span class="later">Flume, in preparation</span></li>
+    <li><a href="#coast">Coast</a>
+      <ol>
+        <li><a href="#coast-first">A first beach</a></li>
+        <li><a href="#coast-waves">Waves and water</a></li>
+        <li><a href="#coast-morph">How fast the beach changes</a></li>
+        <li><a href="#coast-view">See the waves</a></li>
+        <li><a href="#coast-structures">Groynes, breakwaters and seawalls</a></li>
+        <li><a href="#coast-nourish">Add sand</a></li>
+        <li><a href="#coast-material">What the ground is made of</a></li>
+        <li><a href="#coast-site">Use your own shore</a></li>
+        <li><a href="#coast-how">How the coast works</a></li>
+        <li><a href="#coast-trust">How far to trust it</a></li>
+      </ol></li>
+    <li><a href="#flume">Flume</a>
+      <ol>
+        <li><a href="#flume-first">A first flume</a></li>
+        <li><a href="#flume-draw">Draw in the flume</a></li>
+        <li><a href="#flume-water">A river or waves</a></li>
+        <li><a href="#flume-plants">Plants</a></li>
+        <li><a href="#flume-bed">Let the bed move</a></li>
+        <li><a href="#flume-see">Ways of seeing</a></li>
+        <li><a href="#flume-compare">Measure and compare designs</a></li>
+        <li><a href="#flume-section">A section from your own site</a></li>
+        <li><a href="#flume-save">Save, pictures and video</a></li>
+        <li><a href="#flume-how">How the flume works</a></li>
+        <li><a href="#flume-trust">How far to trust it</a></li>
+      </ol></li>
     <li><span class="later">Full simulations, in preparation</span></li>
   </ol>
 </nav>
@@ -168,7 +193,7 @@
 
 <section id="tools">
   <h2>Shared tools</h2>
-  <p>The river and the coast share one screen, so what you learn here works in both. The flume has its own drawing tools, which its chapter will cover.</p>
+  <p>The river and the coast share one screen, so what you learn here works in both. The flume has <a href="#flume-draw">its own drawing tools</a>.</p>
 
   <h3 id="screen">The screen</h3>
   <figure>
@@ -568,6 +593,457 @@
     <li><b>Banks with roots or cohesion.</b> A bank slumps like loose sand unless you mark it as hard ground.</li>
   </ul>
   <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for OpenFOAM. OpenFOAM works out the water in three dimensions and does not move the sediment. The chapter on full simulations will explain how to run it and read the comparison.</p>
+</section>
+
+<section id="coast">
+  <h2>Coast</h2>
+  <p class="lead">A beach from above, 600 meters from the sea to the dune and 400 meters along the shore. Waves come in from the left, and the beach changes over days, seasons and years.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-storm.webp" src="media/coast-storm.mp4" aria-label="Clip. A calm beach is hit by a winter storm, which cuts the shore back and lays the sand offshore. Then small waves carry some of it home."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A winter storm cuts the beach (blue) and lays the sand offshore (gold). When the waves calm down, the beach slowly takes the sand back.</figcaption>
+  </figure>
+  <p>The white lines are wave crests. They turn bright where the waves break. Warm color marks ground that has built up, and blue marks ground that has worn away.</p>
+
+  <h3 id="coast-first">A first beach</h3>
+  <div class="try">
+    <h4>Try this</h4>
+    <ol>
+      <li>Open the coast, click <span class="ui">new</span> and press <kbd>Space</kbd> to start the waves. Delete any objects already there, so you begin with a plain beach.</li>
+      <li>Choose <span class="ui">winter storm</span> from the <span class="ui">preset</span> list. Watch the blue band open at the top of the beach.</li>
+      <li>After about ten seconds choose <span class="ui">post-storm recovery</span>, and move <span class="ui">model rate</span> up to 30. The months pass faster and the sand comes back.</li>
+      <li>Click <span class="ui">clear</span> beside <b>morphology</b> to build the beach again. Set <span class="ui">Hs</span> to 1.2 and <span class="ui">direction</span> to 20.</li>
+      <li>Press <kbd>2</kbd> and click near the waterline. Drag the handles until the wall reaches from the dry beach through the breaking waves. Sand piles up on one side and leaves the other.</li>
+    </ol>
+  </div>
+  <p>Those are the two big movements on a beach. Storms move sand out to sea and calm weather brings it back. Waves that arrive at an angle push sand along the shore.</p>
+
+  <h3 id="coast-waves">Waves and water</h3>
+  <div class="panel">
+    <img src="media/coast-panel-waves.webp" width="642" height="506" loading="lazy" alt="The coast's wave controls and readouts.">
+    <dl>
+      <dt><span class="ui">preset</span></dt><dd>A ready set of conditions. There is a calm summer, a winter storm, the recovery after a storm, and the calm summer with 0.9 m of sea level rise. Moving a slider changes it to custom.</dd>
+      <dt><span class="ui">Hs</span></dt><dd>Wave height in meters, offshore. It is the average of the highest third of the waves, which is close to what a person on the beach would report.</dd>
+      <dt><span class="ui">Tp</span></dt><dd>Seconds between crests. Long periods are swell from far away. At the same height they carry more energy.</dd>
+      <dt><span class="ui">direction</span> <span class="ui">spread</span></dt><dd>The angle the waves come from, where 0 is straight at the shore, and how much that angle varies from wave to wave.</dd>
+      <dt><span class="ui">water level</span> <span class="ui">SLR</span></dt><dd>The tide or a storm surge, and sea level rise. A surge lets a storm cut higher while it lasts. Sea level rise moves the whole resting beach up and inland.</dd>
+      <dt><span class="ui">D50</span></dt><dd>Grain size in millimeters. Coarse sand rests steeper. Click <span class="ui">clear</span> after changing it, so the beach is built again for the new grain.</dd>
+      <dt><span class="ui">runup slope</span></dt><dd>The slope of the beach face used for the two runup numbers below. It does not reshape the beach.</dd>
+    </dl>
+  </div>
+  <p>The blue lines report what the waves do. <b>Break</b> is the wave height where they break and the depth of water there. <b>Runup R2</b> is how high above the water the biggest waves reach up the beach, and only 2 percent go higher. <b>ξ</b> describes the way they break. Below 0.5 they spill gently, up to 3.3 they plunge, and above that they surge up the slope without quite breaking.</p>
+
+  <h3 id="coast-morph">How fast the beach changes</h3>
+  <div class="panel">
+    <img src="media/coast-panel-morph.webp" width="642" height="358" loading="lazy" alt="The morphology controls and readouts.">
+    <dl>
+      <dt><span class="ui">model rate</span></dt><dd>Days of beach time in each second you watch. Use about 2 for a storm and 10 to 30 for seasons and years.</dd>
+      <dt><span class="ui">dune</span></dt><dd>How much sand the wind carries from the dry beach back to a dune that the waves have cut, in calm weather.</dd>
+      <dt><span class="ui">longshore</span></dt><dd>How strongly the drift along the shore moves the bed. The starting value was set against XBeach runs.</dd>
+      <dt><span class="ui">clear</span></dt><dd>Builds the beach again and removes all the change.</dd>
+      <dt><span class="ui">conv</span></dt><dd>Tests the model itself. It repeats a stretch of time in smaller steps and reports how much the result differs.</dd>
+    </dl>
+  </div>
+  <p>Read the orange numbers with care. The first <b>erosion</b> and <b>accretion</b> are for the latest moment only, so they can read zero on a beach that a storm has already cut. The pair near the bottom counts only sand moved along the shore. <b>Storm</b> runs from 0 to 1 and says how much the waves are behaving like a storm. <b>Q</b> is the drift of sand along the shore. To see the total change, look at the colors on the beach or turn on <span class="ui">elev</span>.</p>
+
+  <h3 id="coast-view">See the waves</h3>
+  <figure>
+    <img src="media/coast-diagram.webp" width="1500" height="1172" loading="lazy" alt="The coast with the wave diagram on. Dashed rays bend toward the shore, and a hatched band marks the surf zone.">
+    <figcaption>With <span class="ui">diagram</span> on, dashed rays show where the waves are heading, and the breaker line, the surf zone and the wave heights are marked.</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui">waves</span> shows or hides the crests.</li>
+    <li><span class="ui">diagram</span> draws the wave directions, the breaker line, the surf zone, and heights and wavelengths.</li>
+    <li><span class="ui">smooth</span> softens the colors that show change. Turn it off to see the cells that the model works on.</li>
+  </ul>
+
+  <h3 id="coast-structures">Groynes, breakwaters and seawalls</h3>
+  <p>Objects are placed and changed as described in <a href="#objects">Shared tools</a>. Select one and its <span class="ui">height</span> slider sets the crest, measured from mean sea level. While the crest is above the water, the object stops waves and sand. A storm surge can put a low one under water, and then some of both get over.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-groyne.webp" src="media/coast-groyne.mp4" aria-label="Clip. A wall is placed across the surf. Over months the beach grows on the side the waves come from and wears away on the other."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A groyne over a year and a half. The waves come from the upper left and push sand down the shore. It collects against the groyne, and the beach below goes hungry.</figcaption>
+  </figure>
+  <p>The farther a groyne reaches through the breaking waves, the more sand it holds. Watch the neighbor below it, which pays for what it keeps.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-breakwater.webp" src="media/coast-breakwater.mp4" aria-label="Clip. A breakwater stands parallel to the shore. The water behind it is calm, and waves bend in from both ends."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A breakwater standing offshore. The water behind it is calm, with a little wave energy bending in around the ends.</figcaption>
+  </figure>
+  <p><b>One thing to know about breakwaters.</b> On a real coast, sand collects in the calm water behind a breakwater and the shore bulges out toward it. This model shows the calm water but not the bulge, because its drift of sand does not slow down in the shelter. Export the case to XBeach if that is your question.</p>
+
+  <h3 id="coast-nourish">Add sand</h3>
+  <p>Press <kbd>4</kbd> and click to place a nourishment. It is sand and not a wall, so waves pass over it. For as long as it is there it adds half a meter of sand a year to the ground inside its outline.</p>
+  <p>Do not expect a mound. The waves spread the new sand across the beach and along the shore, so the whole stretch gains a little. To see how long it lasts, delete the nourishment and let the model run on.</p>
+
+  <h3 id="coast-material">What the ground is made of</h3>
+  <div class="panel">
+    <img src="media/coast-panel-material.webp" width="642" height="274" loading="lazy" alt="The object material controls.">
+    <dl>
+      <dt><span class="ui">rock or concrete</span></dt><dd>A structure. It does not move and it protects the ground under it.</dd>
+      <dt><span class="ui">sand</span></dt><dd>A patch of ground with its own grain size. Waves pass over it.</dd>
+      <dt><span class="ui">soft fill or mud</span></dt><dd>A patch that changes three times as fast as sand and rests much flatter. It starts as silt.</dd>
+      <dt><span class="ui">grain (mm)</span></dt><dd>The grain size inside the patch.</dd>
+    </dl>
+  </div>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-material.webp" src="media/coast-material.mp4" aria-label="Clip. Two patches on a beach. The one of coarse sand deepens in front and steepens. The one of soft fill spreads out into a flat shelf."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Two patches on the same beach. The upper one is coarse sand and settles into a steeper slope, so the water in front of it deepens. The lower one is soft fill and settles into a wide, flat shelf.</figcaption>
+  </figure>
+  <p>Select an object first, then choose what it is made of. The grain belongs to the place. Sand that leaves the patch becomes ordinary beach sand.</p>
+
+  <h3 id="coast-site">Use your own shore</h3>
+  <p>Prepare the model as you would <a href="#river-site">for the river</a>, as an OBJ file in meters with the ground as a mesh and each structure on a layer of its own. To practice, <a href="media/practice-bay.obj" download>download the practice bay</a>. It is an invented shore, 600 by 342 meters, with one breakwater.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-site.webp" src="media/coast-site.mp4" aria-label="Clip. A window is placed over an imported bay. The waves curve to fit the bay and the breakwater comes in as an object."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>The practice bay. The waves bend to follow the curve of the shore, and the breakwater arrives as an object that you can move.</figcaption>
+  </figure>
+  <ol>
+    <li>Click <span class="ui">import surface (.obj)</span> and choose the file.</li>
+    <li>Place the window. The sea must be along the edge that is drawn bright, with dry land at the opposite edge. Turn it with the round handle.</li>
+    <li>Set <span class="ui">site length (m)</span>. For the practice bay, use 560, which keeps the window just inside the model.</li>
+    <li>Set <span class="ui">still water at (m)</span> to the height of calm water in your model. For the practice bay, use 1.2.</li>
+    <li>Click <span class="ui">run on it</span>, then press <kbd>Space</kbd> if it is paused.</li>
+  </ol>
+  <p>Your surface is where the beach starts. The waves then work it toward the shape that sand of your grain size would settle into, so expect some change even in calm weather. Ground that your model does not cover is treated as high, dry land.</p>
+
+  <h3 id="coast-how">How the coast works</h3>
+  <p>The coast joins a model of waves to three rules for sand. The waves are worked out many times a second, and the sand follows more slowly.</p>
+
+  <h4>1. Waves slow down, bend, grow and break</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 295" role="img" aria-label="Left, a slice in which waves become shorter and higher toward the beach and then break. Right, the same waves from above, turning until the crests are nearly parallel to the shore.">
+      <path class="d-water" d="M30 90C60 74 90 74 120 90S180 106 210 90S262 70 292 88S335 104 356 84C372 60 392 58 404 92L440 96L30 215Z"/>
+      <path class="d-ground" d="M30 215L440 96V250H30Z"/>
+      <path class="d-line" d="M30 90C60 74 90 74 120 90S180 106 210 90S262 70 292 88S335 104 356 84C372 60 392 58 404 92L440 96"/>
+      <text x="40" y="45">long and low</text><text x="325" y="40">short, high, then broken</text><text x="40" y="280" class="s">a slice from the sea to the beach</text>
+      <rect x="520" y="25" width="300" height="225" class="d-water"/><rect x="820" y="25" width="100" height="225" class="d-ground"/>
+      <path class="d-line" d="M560 25L640 250M625 25C650 110 690 190 720 250M690 25C710 120 740 200 762 250M748 25C758 120 778 200 788 250M790 25C796 120 803 200 806 250"/>
+      <path class="d-flow" d="M535 160L590 140M650 120L700 108M750 98L792 94"/><path class="d-fill" d="M603 135l-17 -2 5 14zM714 105l-17 -5 3 15zM806 93l-16 -6 1 15z"/>
+      <text x="832" y="140">beach</text><text x="520" y="280" class="s">the same waves from above</text>
+    </svg>
+    <figcaption>Waves slow down in shallow water. They bunch up, stand higher and turn to face the shore, and they break when they are about as high as three quarters of the depth.</figcaption>
+  </figure>
+  <p>Once broken, a wave loses height as the water gets shallower. A structure stops the waves that hit it, and the waves that pass its ends spread a little of their energy into the calm behind.</p>
+
+  <h4>2. A beach has a shape it wants to be</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 250" role="img" aria-label="A slice through a beach. The calm profile is steep near the water. The dashed storm profile is cut back at the top and built up offshore.">
+      <path class="d-water" d="M40 100H640C520 150 360 190 40 215Z"/>
+      <path class="d-ground" d="M40 215C360 190 520 150 640 100L700 82H790L830 40H920V235H40Z"/>
+      <path class="d-line" d="M40 100H640"/><path class="d-line" d="M40 215C360 190 520 150 640 100L700 82H790L830 40H920"/>
+      <path class="d-flow" stroke-dasharray="7 6" d="M200 203C330 168 420 160 500 142L800 76L812 58"/>
+      <path class="d-flow" d="M690 62C600 40 480 60 420 120"/><path class="d-fill" d="M412 134l-1 -18 14 7z"/>
+      <text x="60" y="88" class="s">calm water level</text><text x="845" y="30">dune</text><text x="515" y="40">a storm moves sand out</text><text x="205" y="162">storm beach</text><text x="640" y="215">calm beach</text>
+    </svg>
+    <figcaption>The calm beach (solid) and the storm beach (dashed). A storm asks for a flatter shape, so it takes sand from the top and lays it offshore.</figcaption>
+  </figure>
+  <p>Under steady waves, a beach of one grain size settles into a curve that is steep at the waterline and flatter offshore. Coarse sand makes a steeper curve. The model moves sand up or down the beach toward that curve, and never makes or loses any. As waves grow from 1.2 to 2 meters, the target changes to a flatter storm shape. When they calm down it changes back.</p>
+  <p>Below a certain depth the waves no longer reach the bed, and nothing moves there. Higher waves reach deeper.</p>
+
+  <h4>3. Slanting waves push sand along the shore</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 255" role="img" aria-label="A beach from above with a groyne. Waves arrive at an angle and drive sand down the shore. The beach is wider above the groyne and cut back below it.">
+      <rect x="40" y="25" width="560" height="205" class="d-water"/><path class="d-ground" d="M600 25H920V230H640C628 200 636 165 660 130H588C594 95 598 60 600 25Z"/>
+      <rect x="470" y="122" width="200" height="12" class="d-wall"/>
+      <path class="d-line" d="M120 25L70 230M220 25L170 230M320 25L280 230M410 25L380 230"/>
+      <path class="d-flow" d="M90 95L160 113M540 40V104M590 150V214"/><path class="d-fill" d="M176 117l-18 -12 -4 15zM540 118l-8 -16h16zM590 228l-8 -16h16z"/>
+      <text x="700" y="80">builds up</text><text x="700" y="185">wears away</text><text x="690" y="134">groyne</text><text x="208" y="122">waves</text><text x="425" y="75" class="s">drift</text>
+    </svg>
+    <figcaption>Where the drift is blocked, sand arrives and does not leave, so the beach builds up. On the other side sand leaves and none arrives.</figcaption>
+  </figure>
+  <p>The drift grows quickly with wave height, and it is strongest when waves break at 45 degrees to the shore. Waves that arrive straight on cause none. As the shoreline turns to face the waves, the drift slows, which is why a filling beach stops growing.</p>
+
+  <h4>4. Wind rebuilds the dune</h4>
+  <p>In calm weather, wind carries sand from the dry beach to a dune that the waves have cut, at the yearly rate you set. A dune that was never cut does not grow.</p>
+  <p>The grains you see drifting in the surf move a small share of the sand. Most of the change comes from the rules above.</p>
+
+  <details>
+    <summary>The equations and where they come from</summary>
+    <div>
+      <p><b>Speed of the waves.</b> The period T and the depth h give the wavelength, where ω is 2π/T and k is 2π divided by the wavelength.</p>
+      <p class="eq">ω² = g k tanh(k h)</p>
+      <p><b>Bending and growing.</b> The waves turn by Snell's law, so k sin θ stays the same along the way. Their height follows from keeping the flux of energy toward the shore constant.</p>
+      <p><b>Breaking.</b> The share of waves that are breaking at each depth, and the energy they lose, follow Battjes and Janssen (1978), with a breaker ratio of 0.78.</p>
+      <p><b>Bending around ends.</b> Energy spreads sideways along the crests by the diffraction term of Mase (2001).</p>
+      <p><b>Runup.</b> The height exceeded by 2 percent of the waves follows Stockdon and others (2006). The limits between spilling, plunging and surging are those of Battjes (1974).</p>
+      <p><b>The resting beach.</b> The depth grows with the distance y from the waterline (Dean 1991). A comes from the speed at which the grains fall through water (Soulsby 1997).</p>
+      <p class="eq">h = A y<sup>2/3</sup></p>
+      <p>The storm shape limits the slope to 1 in 43 for 0.3 mm sand. That number was fitted to XBeach runs. Sand moves toward the shape by a diffusion that conserves it and fades out near a depth of 2 m plus 0.8 of the wave height, deeper under long swell.</p>
+      <p><b>Drift along the shore.</b> This is the CERC formula (U.S. Army Corps of Engineers 1984), with K of 0.39. H<sub>b</sub> and α<sub>b</sub> are the height and the angle of the waves where they break.</p>
+      <p class="eq">Q = K / (16 (s − 1)) √(g / γ) H<sub>b</sub><sup>5/2</sup> sin 2α<sub>b</sub></p>
+      <p>Q counts the grains alone, and the spaces between them are added when the bed changes. The bed gains or loses the difference in Q from one stretch of shore to the next. The <span class="ui">longshore</span> setting multiplies that change by 0.0064, which slows it to the pace of the XBeach runs.</p>
+      <h4>Sources</h4>
+      <ul>
+        <li>Battjes, J. A. (1974). Surf similarity. <i>Proceedings of the 14th International Conference on Coastal Engineering</i>, Copenhagen, 466–480.</li>
+        <li>Battjes, J. A., and Janssen, J. P. F. M. (1978). Energy loss and set-up due to breaking of random waves. <i>Proceedings of the 16th International Conference on Coastal Engineering</i>, Hamburg, 569–587.</li>
+        <li>Dean, R. G. (1991). Equilibrium beach profiles: characteristics and applications. <i>Journal of Coastal Research</i>, 7(1), 53–84.</li>
+        <li>Mase, H. (2001). Multi-directional random wave transformation model based on energy balance equation. <i>Coastal Engineering Journal</i>, 43(4), 317–337.</li>
+        <li>Roelvink, D., Reniers, A., van Dongeren, A., van Thiel de Vries, J., McCall, R., and Lescinski, J. (2009). Modelling storm impacts on beaches, dunes and barrier islands. <i>Coastal Engineering</i>, 56(11–12), 1133–1152.</li>
+        <li>Soulsby, R. (1997). <i>Dynamics of Marine Sands</i>. Thomas Telford.</li>
+        <li>Stockdon, H. F., Holman, R. A., Howd, P. A., and Sallenger, A. H. (2006). Empirical parameterization of setup, swash, and runup. <i>Coastal Engineering</i>, 53(7), 573–588.</li>
+        <li>U.S. Army Corps of Engineers (1984). <i>Shore Protection Manual</i>. Coastal Engineering Research Center.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h3 id="coast-trust">How far to trust it</h3>
+  <p>The coast is good at showing which side of a structure gains, how a storm reshapes a beach, and how one layout compares with another. Treat volumes and years as rough. The drift formula alone can be half as much or half again as much as the truth.</p>
+  <p>These are the checks that have been made, all against XBeach, a full simulation of storms on beaches (Roelvink and others 2009). Several settings were tuned to the same XBeach runs, so the first two rows show how well the model fits and are not an independent test.</p>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Case</th><th scope="col">What was compared</th><th scope="col">Result</th></tr>
+    <tr><td>Seven storms with a surge, on two sands</td><td>Sand laid offshore, per meter of shore</td><td class="n">Between 26 percent less and 33 percent more than XBeach. The strongest storm gives 41 m² against 46.</td></tr>
+    <tr><td>A groyne, 20 days</td><td>Sand held within 50 m of it</td><td class="n">80 percent of XBeach for a long groyne, 105 percent for one halfway through the surf.</td></tr>
+    <tr><td>A storm with no surge</td><td>Sand laid offshore</td><td class="n">15 m² against 43. The model cuts far too little.</td></tr>
+    <tr><td>The strongest storm again, run separately for 24 hours</td><td>Sand laid offshore</td><td class="n">42 m² against 74. This XBeach run moved more sand than the earlier one, and the cause has not been found.</td></tr>
+  </table></div>
+  <h4>What it leaves out</h4>
+  <ul>
+    <li><b>Sand behind a breakwater.</b> The calm is there, but the beach does not grow into it.</li>
+    <li><b>The slow surges</b> that groups of storm waves make, which do much of the damage on flat beaches. XBeach includes them.</li>
+    <li><b>Sand bars.</b> A storm's deposit is a smooth ramp and not a separate bar.</li>
+    <li><b>Mixed sand.</b> Each patch has one grain size.</li>
+    <li><b>Tides and currents.</b> The water level stays where you set it.</li>
+  </ul>
+  <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for XBeach. The chapter on full simulations will explain how to run it and read the comparison.</p>
+</section>
+
+<section id="flume">
+  <h2>Flume</h2>
+  <p class="lead">A slice through the water, seen from the side as if through a glass wall. Draw a weir, a reef or a bed of plants, and watch the water go over, through and around it.</p>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-jump.webp" src="media/flume-jump.mp4" aria-label="Clip. A block is drawn on the floor of a flume. The water backs up behind it, falls over and churns below."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A block drawn on the floor. The water backs up, thins as it goes over, and churns below. The white line above it falls where energy is lost, by about 5 cm here.</figcaption>
+  </figure>
+  <p>The flume is the most detailed of the three interfaces, because it works out the water at every height. It is also the narrowest view, since everything happens in one slice. It needs a browser with WebGPU, such as a recent Chrome or Edge, or Safari 26. The desktop app has it built in.</p>
+
+  <h3 id="flume-first">A first flume</h3>
+  <div class="try">
+    <h4>Try this</h4>
+    <ol>
+      <li>Open the flume. Set <span class="ui">water level (m)</span> to 0.3, <span class="ui">discharge (m²/s per m)</span> to 0.06 and <span class="ui">tailwater depth (m)</span> to 0.15.</li>
+      <li>Click <span class="ui">run</span>, or press <kbd>Space</kbd>.</li>
+      <li>Press <kbd>5</kbd> and drag a block that rises from the floor to just under the water.</li>
+      <li>Wait about half a minute. The water rises upstream, falls over the block and breaks into foam.</li>
+      <li>Raise <span class="ui">tailwater depth (m)</span> a little at a time. The foam moves up to the block, then disappears as the deeper water drowns it.</li>
+    </ol>
+  </div>
+
+  <h3 id="flume-draw">Draw in the flume</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-draw.webp" src="media/flume-draw.mp4" aria-label="Clip. A rectangle, an ellipse and a polygon are drawn on the floor. The ellipse is moved, and a point on the bed is dragged up and undone."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A rectangle, an ellipse and a polygon. Then a shape is moved, the bed is lifted, and the last step is undone. The water answers while you draw.</figcaption>
+  </figure>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Tool</th><th scope="col">Key</th><th scope="col">What it does</th></tr>
+    <tr><td>Select</td><td><kbd>1</kbd></td><td class="n">Click a shape to select it. Drag to move it, or drag a handle to resize it.</td></tr>
+    <tr><td>Brush, line</td><td><kbd>2</kbd> <kbd>3</kbd></td><td class="n">Draw with the chosen material, as wide as <span class="ui">brush width</span>.</td></tr>
+    <tr><td>Polygon</td><td><kbd>4</kbd></td><td class="n">Click each corner. <kbd>Enter</kbd> or a double-click closes it.</td></tr>
+    <tr><td>Rectangle, ellipse</td><td><kbd>5</kbd> <kbd>6</kbd></td><td class="n">Drag from corner to corner.</td></tr>
+    <tr><td>Eraser</td><td><kbd>7</kbd></td><td class="n">Carves water back out of what you drew.</td></tr>
+    <tr><td>Bed</td><td><kbd>8</kbd></td><td class="n">Drag a point on the floor. Click the line to add a point, and right-click a point to remove it.</td></tr>
+  </table></div>
+  <p><kbd>Del</kbd> removes the selected shape, <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes, and <kbd>[</kbd> and <kbd>]</kbd> send a shape behind or in front of others. <kbd>R</kbd> runs the same drawing again from still water. The wheel zooms, the arrow keys pan and <kbd>0</kbd> fits the whole flume. Hold <kbd>Alt</kbd> and turn the wheel to stretch the heights. The number beside the scale bar says by how much.</p>
+
+  <h4>Materials</h4>
+  <div class="panel">
+    <img src="media/flume-panel-material.webp" width="658" height="414" loading="lazy" alt="The material controls, showing the settings for plants.">
+    <dl>
+      <dt><span class="ui">solid</span></dt><dd>Concrete or rock. No water passes.</dd>
+      <dt><span class="ui">porous (rock, reef)</span></dt><dd>Rubble or reef. Water seeps through. Set how much of it is gaps and how big the stones are.</dd>
+      <dt><span class="ui">plants (canopy)</span></dt><dd>Stems that slow the water and bend with it. Set how dense they are, how thick each stem is and how stiff.</dd>
+      <dt><span class="ui">sediment</span></dt><dd>Fine sand, coarse sand or gravel that moves when <span class="ui">moving bed</span> is on.</dd>
+    </dl>
+  </div>
+
+  <h3 id="flume-water">A river or waves</h3>
+  <div class="pair">
+    <figure><img src="media/flume-panel-water.webp" width="658" height="518" loading="lazy" alt="Water settings for a river flume."><figcaption>A river flume</figcaption></figure>
+    <figure><img src="media/flume-panel-waterwave.webp" width="658" height="556" loading="lazy" alt="Water settings for a wave flume."><figcaption>A wave flume</figcaption></figure>
+  </div>
+  <p>Choose one with <span class="ui">flume</span> at the top of the water section.</p>
+  <ul>
+    <li><b>River.</b> <span class="ui">discharge (m²/s per m)</span> is the water passing through each meter of width. To get it, divide a river's discharge by its width. <span class="ui">tailwater depth (m)</span> is how deep the water is held at the far end.</li>
+    <li><b>Waves.</b> A paddle at the left makes waves of the height and period you set. <span class="ui">far end</span> either absorbs them, like a long beach, or reflects them, like a wall. Keep <span class="ui">paddle absorbs</span> on so that returning waves do not build up.</li>
+  </ul>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-waves.webp" src="media/flume-waves.mp4" aria-label="Clip. Waves cross a porous mound and break. Smaller waves run up the slope behind it."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Waves of 11 cm cross a mound of loose stone and run up a slope. They steepen and break over the mound, and arrive at the slope much smaller.</figcaption>
+  </figure>
+  <p>In the flume section, <span class="ui">scale</span> switches between a laboratory flume 20 meters long and a field reach that starts at 400 meters. You can change the length of either. <span class="ui">resolution</span> sets how fine the grid is. Work in draft, then check in fine.</p>
+
+  <h3 id="flume-plants">Plants</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-plants.webp" src="media/flume-plants.mp4" aria-label="Clip. Plants on the floor bend in the flow. Lines released from bubble wires show slow water inside the plants and fast water above."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A bed of plants. Each white line left the wire at one moment, so its shape shows the speed at every height. The water crawls inside the plants and hurries over them.</figcaption>
+  </figure>
+  <p>Dense or stiff plants hold back more water. Soft ones lie down in fast flow and hold back less.</p>
+
+  <h3 id="flume-bed">Let the bed move</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-bed.webp" src="media/flume-bed.mp4" aria-label="Clip. A block stands on sand. Sand clouds rise behind it, a hollow forms downstream and sand collects against both faces."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A block on fine sand, with the bed sped up 40 times. The water digs a hollow downstream and leaves sand against the block.</figcaption>
+  </figure>
+  <ol>
+    <li>Choose the sediment under <span class="ui">bed sediment</span>.</li>
+    <li>Turn <span class="ui">moving bed</span> on.</li>
+    <li>Set <span class="ui">bed speed-up</span>. At 40, each second of water moves the bed as far as 40 seconds would. Lower it if the bed starts to jump about.</li>
+    <li>Choose <span class="ui">sediment supply</span>. With <b>equilibrium</b>, the water arrives already carrying what it can. With <b>none</b> it arrives clean and digs, as it does below a dam.</li>
+  </ol>
+
+  <h3 id="flume-see">Ways of seeing</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-see.webp" src="media/flume-see.mp4" aria-label="Clip. The same flow over a hump, shown as a measured section, a photograph, a long exposure, a dye comb, velocity profiles and speed."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>The same flow over a hump in six of the view presets, then a line of dye.</figcaption>
+  </figure>
+  <p><span class="ui">view preset</span> changes several settings at once. The buttons under it switch each layer by itself.</p>
+  <div class="panel">
+    <img src="media/flume-panel-run.webp" width="658" height="322" loading="lazy" alt="The run and view controls.">
+    <dl>
+      <dt><span class="ui">levels</span></dt><dd>Names the water levels and the tops of what you drew.</dd>
+      <dt><span class="ui">energy</span></dt><dd>In a river, the energy line, the critical depth and where energy is lost. With waves, the average water level.</dd>
+      <dt><span class="ui">comb</span></dt><dd>Threads of dye. Place them with <kbd>C</kbd>.</dd>
+      <dt><span class="ui">wire</span></dt><dd>Lines of fine bubbles released together. Place up to four with <kbd>W</kbd>. Click one to remove it.</dd>
+      <dt><span class="ui">streak</span></dt><dd>A long exposure. Its slider sets how long.</dd>
+      <dt><span class="ui">ghosts</span></dt><dd>Keeps the last runs as faint outlines when you change the design.</dd>
+      <dt><span class="ui">history</span></dt><dd>Keeps each run as a card.</dd>
+      <dt><span class="ui">grid</span></dt><dd>Heights and distances along the edges.</dd>
+    </dl>
+  </div>
+  <p>Press <kbd>D</kbd> and drag in the water to release dye.</p>
+
+  <h3 id="flume-compare">Measure and compare designs</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-compare.webp" src="media/flume-compare.mp4" aria-label="Clip. Two gauges are placed and the run is kept. The block is made taller, and the new run is compared with the old one."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>Two gauges, then a taller block. The chart shows the water rising upstream, and clicking a card lays the earlier run over the new one.</figcaption>
+  </figure>
+  <ol>
+    <li>Press <kbd>9</kbd> and click to place a gauge. A chart shows the water level there over time. Drag a gauge to move it, and right-click to remove it.</li>
+    <li>Click <span class="ui">+ keep run</span> to keep the present run as a card.</li>
+    <li>Change the design and press <kbd>R</kbd>.</li>
+    <li>Click a card to lay that run over the new one. Its <b>↺</b> brings the old design back. Up to 24 runs are kept.</li>
+  </ol>
+
+  <h3 id="flume-section">A section from your own site</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/flume-section.webp" src="media/flume-section.mp4" aria-label="Clip. A line is drawn from the sea to the land across an imported bay. The ground along it becomes the bed, and waves break on the beach."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A line across the practice bay becomes a wave flume 432 meters long. Structures are left out of the section, so draw the breakwater back in if you need it.</figcaption>
+  </figure>
+  <ol>
+    <li>Click <span class="ui">import section</span> and choose an OBJ file in meters. You can use the same files as in the river and the coast.</li>
+    <li>Set the water level on the model's own heights.</li>
+    <li>Drag a line from where the water comes from to where it goes. For a river, stay in the channel and follow the flow. For waves, go from the sea to the land.</li>
+    <li>Click <span class="ui">use this section</span>, then choose river or wave.</li>
+  </ol>
+  <p>A line up to 30 meters long becomes a laboratory flume, and a longer one a field reach. At field scale the water takes a minute or more to cross.</p>
+
+  <h3 id="flume-save">Save, pictures and video</h3>
+  <p><span class="ui">save</span> writes the flume and its kept runs to a file, and <span class="ui">open</span> brings them back. <span class="ui">save image</span> saves a PNG. <span class="ui">record video</span> starts a recording, and the same button stops it.</p>
+
+  <h3 id="flume-how">How the flume works</h3>
+  <p>The river and the coast simplify the water before they start. The flume does not simplify much. It divides the slice into small square cells, about 1.4 cm wide in the laboratory flume at normal resolution, and applies the laws of motion to the water in each.</p>
+
+  <h4>1. Every cell knows how full it is</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 275" role="img" aria-label="Left, a grid with a sloping water surface. Cells are full, empty or partly full. Right, one cell with flow arrows on its four sides.">
+      <path class="d-water" d="M60 150L180 122L240 92L300 82L360 100L420 140V230H60Z"/>
+      <g class="d-rule"><path d="M60 50V230M120 50V230M180 50V230M240 50V230M300 50V230M360 50V230M420 50V230M60 50H420M60 110H420M60 170H420M60 230H420"/></g>
+      <path class="d-line" d="M60 150L180 122L240 92L300 82L360 100L420 140"/>
+      <text x="75" y="205">full</text><text x="370" y="80" class="s">empty</text><text x="440" y="118">partly full</text><path class="d-rule" d="M436 113L398 122"/>
+      <rect x="640" y="70" width="130" height="130" class="d-water"/><rect x="640" y="70" width="130" height="130" class="d-line"/>
+      <path class="d-flow" d="M590 135H625M785 135H820M705 215V250M705 20V55"/><path class="d-fill" d="M638 135l-16 -8v16zM834 135l-16 -8v16zM705 262l-8 -16h16zM705 68l-8 -16h16z"/>
+      <text x="670" y="130">pressure</text><text x="674" y="152" class="s">balances</text>
+    </svg>
+    <figcaption>The surface of the water is found from how full each cell is, so it can curl over, break and splash. The pressure is adjusted until no cell gains or loses water that it should not.</figcaption>
+  </figure>
+  <p>In each short step the model moves the water along, pulls it down by gravity, slows it by friction and then finds the pressure that keeps every cell in balance. It takes hundreds of steps for each second of water, which is why it runs on the graphics card.</p>
+
+  <h4>2. Falling water spends its energy</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 255" role="img" aria-label="A slice along the flume. Water is deep behind a block, runs fast and thin below it, then jumps back to deep water. The energy line drops at the jump.">
+      <path class="d-water" d="M40 80H330C370 82 385 95 400 130C415 175 440 190 520 190C550 188 560 150 590 140C620 128 660 132 920 130V215H40Z"/>
+      <path class="d-ground" d="M40 215H920V240H40Z"/><rect x="310" y="125" width="70" height="90" class="d-wall"/>
+      <path class="d-line" d="M40 80H330C370 82 385 95 400 130C415 175 440 190 520 190C550 188 560 150 590 140C620 128 660 132 920 130"/>
+      <path class="d-flow" stroke-dasharray="8 6" d="M40 66H380L520 72L640 112L920 116"/>
+      <text x="45" y="50">energy line</text><text x="60" y="150">slow and deep</text><text x="425" y="165">fast</text><text x="560" y="190">jump</text><text x="740" y="170">slow and deep</text><text x="650" y="85" class="s">energy lost to churning</text>
+    </svg>
+    <figcaption>Water that falls over a block runs fast and thin. Then it jumps back to slow and deep, and loses energy in the churning. That is what protects the bed farther down.</figcaption>
+  </figure>
+  <p>The green <b>critical depth</b> line is the dividing depth. Where the water is thinner than this it runs so fast that waves cannot travel back upstream, and nothing done downstream can be felt above.</p>
+
+  <h4>3. Stones and plants take a share</h4>
+  <p>The model does not draw every stone or stem. Inside a porous shape, the water feels a drag that depends on the size of the stones and the gaps. Inside plants the drag depends on how much stem faces the flow. When the push is strong enough the plants bend, they face the flow less, and the drag falls.</p>
+
+  <h4>4. The bed moves in two ways</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 235" role="img" aria-label="A slice near the bed. Large grains roll along the bed, small ones are carried in the water, and some settle out.">
+      <rect x="40" y="35" width="880" height="140" class="d-water"/><path class="d-ground" d="M40 175H920V220H40Z"/><path class="d-line" d="M40 35H920"/>
+      <g class="d-wall"><circle cx="90" cy="168" r="6"/><circle cx="135" cy="168" r="6"/><circle cx="180" cy="166" r="6"/><circle cx="230" cy="168" r="6"/></g><path class="d-flow" d="M95 145H215"/><path class="d-fill" d="M230 145l-16 -8v16z"/>
+      <text x="85" y="125">rolling along the bed</text>
+      <g class="d-wall"><circle cx="440" cy="160" r="4"/><circle cx="470" cy="145" r="4"/><circle cx="498" cy="152" r="4"/><circle cx="520" cy="120" r="4"/><circle cx="560" cy="135" r="4"/><circle cx="585" cy="95" r="4"/><circle cx="615" cy="155" r="4"/><circle cx="640" cy="118" r="4"/></g>
+      <text x="430" y="70">carried in the water</text>
+      <g class="d-wall"><circle cx="745" cy="100" r="4"/><circle cx="790" cy="122" r="4"/><circle cx="835" cy="145" r="4"/></g><path class="d-flow" d="M760 95L842 135"/><path class="d-fill" d="M855 141l-18 -1 7 -14z"/><text x="750" y="70">settling out</text>
+    </svg>
+    <figcaption>Coarse grains roll along the bed. Fine ones are lifted into the water, travel with it and settle where it is calm.</figcaption>
+  </figure>
+  <p>The drag of the water on the bed decides how much sediment moves. The bed then rises or falls by the difference between what arrives and what leaves, and slopes steeper than 32 degrees slump. In a mix of sizes the fine grains leave first, and the coarse ones left behind protect the bed.</p>
+
+  <details>
+    <summary>The equations and where they come from</summary>
+    <div>
+      <p><b>Flow.</b> The model solves the equations of motion for water that does not compress, in the vertical slice, on a staggered grid.</p>
+      <p class="eq">∂<b>u</b>/∂t + ∇ · (<b>u</b><b>u</b>) = − ∇p / ρ + ∇ · (ν ∇<b>u</b>) + <b>g</b> − <b>F</b>,  ∇ · <b>u</b> = 0</p>
+      <p><b>Water surface.</b> The volume of fluid in each cell is carried by the method of Weymouth and Yue (2010), which neither makes nor loses water.</p>
+      <p><b>Small eddies.</b> Eddies smaller than a cell act as extra viscosity (Smagorinsky 1963). The bed slows the water by the law for the speed near a rough wall.</p>
+      <p><b>Stones.</b> The drag in a porous shape has a part that grows with speed and a part that grows with its square. The coefficients come from the stone size and the gaps (van Gent 1995).</p>
+      <p class="eq">F = a u + b |u| u</p>
+      <p><b>Plants.</b> Here a<sub>f</sub> is the frontal area in each cubic meter and C<sub>d</sub> is the drag coefficient. Bending shortens the plants by the rule of Luhar and Nepf (2011).</p>
+      <p class="eq">F = ½ C<sub>d</sub> a<sub>f</sub> |u| u</p>
+      <p><b>Sediment.</b> Grains on the bed follow Meyer-Peter and Müller (1948), as in the river. Grains in the water start from the near-bed amount of van Rijn (1984), and they settle at their fall speed.</p>
+      <h4>Sources</h4>
+      <ul>
+        <li>Luhar, M., and Nepf, H. M. (2011). Flow-induced reconfiguration of buoyant and flexible aquatic vegetation. <i>Limnology and Oceanography</i>, 56(6), 2003–2017.</li>
+        <li>Meyer-Peter, E., and Müller, R. (1948). Formulas for bed-load transport. <i>Proceedings of the 2nd Meeting of the International Association for Hydraulic Structures Research</i>, Stockholm, 39–64.</li>
+        <li>Smagorinsky, J. (1963). General circulation experiments with the primitive equations. <i>Monthly Weather Review</i>, 91(3), 99–164.</li>
+        <li>van Gent, M. R. A. (1995). <i>Wave Interaction with Permeable Coastal Structures</i>. Doctoral thesis, Delft University of Technology.</li>
+        <li>van Rijn, L. C. (1984). Sediment transport, part II: suspended load transport. <i>Journal of Hydraulic Engineering</i>, 110(11), 1613–1641.</li>
+        <li>Weymouth, G. D., and Yue, D. K.-P. (2010). Conservative volume-of-fluid method for free-surface simulations on Cartesian-grids. <i>Journal of Computational Physics</i>, 229(8), 2853–2865.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h3 id="flume-trust">How far to trust it</h3>
+  <p>You can read water levels, wave heights and energy losses from the flume with some confidence. Treat the bed as a good guide to where it digs and fills, and as a rough one to how much.</p>
+  <p>These are the checks that have been made.</p>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Case</th><th scope="col">Flume</th><th scope="col">Compared with</th></tr>
+    <tr><td>Length of small waves</td><td>2.836 m</td><td class="n">2.836 m in theory</td></tr>
+    <tr><td>Height of waves from the paddle</td><td>6.0 to 6.1 cm</td><td class="n">6.0 cm in theory</td></tr>
+    <tr><td>Water over a wide weir, energy above the top as a multiple of critical depth</td><td>1.11</td><td class="n">1.10 in OpenFOAM</td></tr>
+    <tr><td>Depth after a hydraulic jump</td><td>164 mm</td><td class="n">173 mm in theory</td></tr>
+    <tr><td>Drop in water level through stones</td><td>34 mm</td><td class="n">39 mm by formula, 34 mm in OpenFOAM</td></tr>
+    <tr><td>Drop in water level through plants</td><td>21.7 mm</td><td class="n">21.7 mm by formula</td></tr>
+    <tr><td>Fine sand still in the water when half should have settled</td><td>49.9 percent</td><td class="n">50 percent in theory</td></tr>
+    <tr><td>Slope of a slumped mound</td><td>32 degrees</td><td class="n">32 degrees, the angle set</td></tr>
+  </table></div>
+  <h4>What it leaves out</h4>
+  <ul>
+    <li><b>The third dimension.</b> Water cannot go around anything. Use the river for that. Churning water also swings about more in a slice than it does in a real channel.</li>
+    <li><b>Ripples and dunes.</b> They are smaller than the cells, so a sandy bed stays smoother than it would be.</li>
+    <li><b>Long travel.</b> Waves lose a little height on the way, about 7 percent over 11 meters at draft resolution, where the cells are 2 cm. Finer cells lose less.</li>
+    <li><b>Air.</b> The foam is drawn on top of the water and does not change it.</li>
+  </ul>
+  <p>For a firmer answer, export the flume to OpenFOAM. The sediment stays still there and the plants do not bend, so use it to check the water. The chapter on full simulations will explain how to run it.</p>
 </section>
 </main>
 </div>
