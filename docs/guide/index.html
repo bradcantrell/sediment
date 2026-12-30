@@ -58,6 +58,7 @@
   figcaption { font-size: 15px; line-height: 1.45; color: var(--soft); margin-top: 8px; max-width: 68ch; }
   .still-note { display: none; font-size: 15px; color: var(--sand); margin: 8px 0 0; }
   .no-video .still-note { display: block; }
+  .no-video video { pointer-events: none; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .pair figure { margin: 10px 0 20px; }
   .panel { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; margin: 18px 0 26px; }
@@ -107,6 +108,7 @@
     .map i { width: 20px; height: 20px; font-size: 12px; line-height: 20px; box-shadow: 0 0 0 2px #0b0b14; }
   }
   @media print { nav.toc { display: none; } .page { display: block; } }
+  @media (max-width: 700px) { code { overflow-wrap: anywhere; } }
 </style>
 </head>
 <body>
@@ -167,7 +169,23 @@
         <li><a href="#flume-how">How the flume works</a></li>
         <li><a href="#flume-trust">How far to trust it</a></li>
       </ol></li>
-    <li><span class="later">Full simulations, in preparation</span></li>
+    <li><a href="#full">Full simulations</a>
+      <ol>
+        <li><a href="#full-need">What you need</a></li>
+        <li><a href="#full-ready">Before you export</a></li>
+        <li><a href="#full-app">Run a case from the app</a></li>
+        <li><a href="#full-hand">Run a case by hand</a></li>
+        <li><a href="#full-river">Read a river result</a></li>
+        <li><a href="#full-coast">Read a coast result</a></li>
+        <li><a href="#full-flume">Read a flume result</a></li>
+        <li><a href="#full-how">How the full simulations work</a></li>
+        <li><a href="#full-differ">When the two disagree</a></li>
+      </ol></li>
+    <li><a href="#help">Help</a>
+      <ol>
+        <li><a href="#help-trouble">When something goes wrong</a></li>
+        <li><a href="#help-words">Words used in this guide</a></li>
+      </ol></li>
   </ol>
 </nav>
 
@@ -592,7 +610,7 @@
     <li><b>Mixed grain sizes.</b> A site has one grain size at a time.</li>
     <li><b>Banks with roots or cohesion.</b> A bank slumps like loose sand unless you mark it as hard ground.</li>
   </ul>
-  <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for OpenFOAM. OpenFOAM works out the water in three dimensions and does not move the sediment. The chapter on full simulations will explain how to run it and read the comparison.</p>
+  <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for OpenFOAM. OpenFOAM works out the water in three dimensions and does not move the sediment. <a href="#full">Full simulations</a> explains how to run it and read the comparison.</p>
 </section>
 
 <section id="coast">
@@ -666,11 +684,11 @@
   </figure>
   <p>The farther a groyne reaches through the breaking waves, the more sand it holds. Watch the neighbor below it, which pays for what it keeps.</p>
   <figure class="clip">
-    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-breakwater.webp" src="media/coast-breakwater.mp4" aria-label="Clip. A breakwater stands parallel to the shore. The water behind it is calm, and waves bend in from both ends."></video>
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/coast-breakwater.webp" src="media/coast-breakwater.mp4" aria-label="Clip. A breakwater stands parallel to the shore. Over months the beach behind it grows out toward it. Then the wave diagram shows waves bending in from both ends."></video>
     <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
-    <figcaption>A breakwater standing offshore. The water behind it is calm, with a little wave energy bending in around the ends.</figcaption>
+    <figcaption>A breakwater over a year and a half. The water behind it is calm, so sand settles there and the beach grows out toward it. The wave diagram at the end shows waves bending in around the ends.</figcaption>
   </figure>
-  <p><b>One thing to know about breakwaters.</b> On a real coast, sand collects in the calm water behind a breakwater and the shore bulges out toward it. This model shows the calm water but not the bulge, because its drift of sand does not slow down in the shelter. Export the case to XBeach if that is your question.</p>
+  <p>The bulge behind a breakwater is called a salient. The sand in it comes from the beach on both sides, which wears back a little. A longer breakwater gathers more sand, and one much longer than its distance from the shore can grow a bulge behind each end. Try moving it closer in, or making it shorter, and compare after a year.</p>
 
   <h3 id="coast-nourish">Add sand</h3>
   <p>Press <kbd>4</kbd> and click to place a nourishment. It is sand and not a wall, so waves pass over it. For as long as it is there it adds half a meter of sand a year to the ground inside its outline.</p>
@@ -754,7 +772,8 @@
     </svg>
     <figcaption>Where the drift is blocked, sand arrives and does not leave, so the beach builds up. On the other side sand leaves and none arrives.</figcaption>
   </figure>
-  <p>The drift grows quickly with wave height, and it is strongest when waves break at 45 degrees to the shore. Waves that arrive straight on cause none. As the shoreline turns to face the waves, the drift slows, which is why a filling beach stops growing.</p>
+  <p>The drift grows quickly with wave height, and it is strongest when waves break at 45 degrees to the shore. Waves that arrive straight on cause none on an open beach. As the shoreline turns to face the waves, the drift slows, which is why a filling beach stops growing.</p>
+  <p>Behind a breakwater the waves are low, so the drift loses strength and drops its sand. Water also stands a little higher where big waves break than where small ones do. It runs from the high side to the low side and carries sand into the calm from both ends, even when the waves come straight in.</p>
 
   <h4>4. Wind rebuilds the dune</h4>
   <p>In calm weather, wind carries sand from the dry beach to a dune that the waves have cut, at the yearly rate you set. A dune that was never cut does not grow.</p>
@@ -774,13 +793,18 @@
       <p>The storm shape limits the slope to 1 in 43 for 0.3 mm sand. That number was fitted to XBeach runs. Sand moves toward the shape by a diffusion that conserves it and fades out near a depth of 2 m plus 0.8 of the wave height, deeper under long swell.</p>
       <p><b>Drift along the shore.</b> This is the CERC formula (U.S. Army Corps of Engineers 1984), with K of 0.39. H<sub>b</sub> and α<sub>b</sub> are the height and the angle of the waves where they break.</p>
       <p class="eq">Q = K / (16 (s − 1)) √(g / γ) H<sub>b</sub><sup>5/2</sup> sin 2α<sub>b</sub></p>
+      <p><b>Into the calm behind a structure.</b> A second term adds the current from high waves toward low ones (Ozasa and Brampton 1980). The form used is the one in the shoreline model GENESIS (Hanson 1989), where β is the slope of the bed in the surf and y runs along the shore. Here it counts only the drop in height that a structure makes.</p>
+      <p class="eq">Q₂ = −4 K / (16 (s − 1)) √(g / γ) H<sub>b</sub><sup>5/2</sup> (cos α<sub>b</sub> / tan β) ∂H<sub>b</sub>/∂y</p>
+      <p>A current needs room to start and stop, so near a structure the drift takes about 50 m of shore to change. The 4 and the 50 m were fitted to XBeach runs.</p>
       <p>Q counts the grains alone, and the spaces between them are added when the bed changes. The bed gains or loses the difference in Q from one stretch of shore to the next. The <span class="ui">longshore</span> setting multiplies that change by 0.0064, which slows it to the pace of the XBeach runs.</p>
       <h4>Sources</h4>
       <ul>
         <li>Battjes, J. A. (1974). Surf similarity. <i>Proceedings of the 14th International Conference on Coastal Engineering</i>, Copenhagen, 466–480.</li>
         <li>Battjes, J. A., and Janssen, J. P. F. M. (1978). Energy loss and set-up due to breaking of random waves. <i>Proceedings of the 16th International Conference on Coastal Engineering</i>, Hamburg, 569–587.</li>
         <li>Dean, R. G. (1991). Equilibrium beach profiles: characteristics and applications. <i>Journal of Coastal Research</i>, 7(1), 53–84.</li>
+        <li>Hanson, H. (1989). GENESIS: a generalized shoreline change numerical model. <i>Journal of Coastal Research</i>, 5(1), 1–27.</li>
         <li>Mase, H. (2001). Multi-directional random wave transformation model based on energy balance equation. <i>Coastal Engineering Journal</i>, 43(4), 317–337.</li>
+        <li>Ozasa, H., and Brampton, A. H. (1980). Mathematical modelling of beaches backed by seawalls. <i>Coastal Engineering</i>, 4(1), 47–64.</li>
         <li>Roelvink, D., Reniers, A., van Dongeren, A., van Thiel de Vries, J., McCall, R., and Lescinski, J. (2009). Modelling storm impacts on beaches, dunes and barrier islands. <i>Coastal Engineering</i>, 56(11–12), 1133–1152.</li>
         <li>Soulsby, R. (1997). <i>Dynamics of Marine Sands</i>. Thomas Telford.</li>
         <li>Stockdon, H. F., Holman, R. A., Howd, P. A., and Sallenger, A. H. (2006). Empirical parameterization of setup, swash, and runup. <i>Coastal Engineering</i>, 53(7), 573–588.</li>
@@ -790,24 +814,27 @@
   </details>
 
   <h3 id="coast-trust">How far to trust it</h3>
-  <p>The coast is good at showing which side of a structure gains, how a storm reshapes a beach, and how one layout compares with another. Treat volumes and years as rough. The drift formula alone can be half as much or half again as much as the truth.</p>
-  <p>These are the checks that have been made, all against XBeach, a full simulation of storms on beaches (Roelvink and others 2009). Several settings were tuned to the same XBeach runs, so the first two rows show how well the model fits and are not an independent test.</p>
+  <p>The coast is good at showing which side of a structure gains, how a storm reshapes a beach, and how one layout compares with another. Treat volumes and years as rough. The drift formula alone can be half as much or half again as much as the truth. Behind a breakwater the sand lands in the right place, and there is often too little of it.</p>
+  <p>These are the checks that have been made, all against XBeach, a full simulation of storms on beaches (Roelvink and others 2009). Several settings were tuned to XBeach runs. The rows marked <i>tuned</i> show how well the model fits those runs and are not an independent test.</p>
   <div class="tablewrap"><table>
     <tr><th scope="col">Case</th><th scope="col">What was compared</th><th scope="col">Result</th></tr>
-    <tr><td>Seven storms with a surge, on two sands</td><td>Sand laid offshore, per meter of shore</td><td class="n">Between 26 percent less and 33 percent more than XBeach. The strongest storm gives 41 m² against 46.</td></tr>
-    <tr><td>A groyne, 20 days</td><td>Sand held within 50 m of it</td><td class="n">80 percent of XBeach for a long groyne, 105 percent for one halfway through the surf.</td></tr>
-    <tr><td>A storm with no surge</td><td>Sand laid offshore</td><td class="n">15 m² against 43. The model cuts far too little.</td></tr>
-    <tr><td>The strongest storm again, run separately for 24 hours</td><td>Sand laid offshore</td><td class="n">42 m² against 74. This XBeach run moved more sand than the earlier one, and the cause has not been found.</td></tr>
+    <tr><td>Seven storms with a surge, on two sands (<i>tuned</i>)</td><td>Sand laid offshore, per meter of shore</td><td class="n">Between 26 percent less and 33 percent more than XBeach. The strongest storm gives 41 m² against 46.</td></tr>
+    <tr><td>A groyne, 20 days (<i>tuned</i>)</td><td>Sand held within 50 m of it</td><td class="n">80 percent of XBeach for a long groyne, 105 percent for one halfway through the surf.</td></tr>
+    <tr><td>The long groyne again, on a longer stretch of shore, 10 days</td><td>Sand held within 50 m of it</td><td class="n">48 percent of XBeach.</td></tr>
+    <tr><td>A breakwater 120 m long, 10 days (<i>tuned</i>)</td><td>Sand gathered behind it</td><td class="n">52 percent of XBeach with waves straight on, 121 percent with waves at 15 degrees.</td></tr>
+    <tr><td>A shorter breakwater and lower waves, 10 days</td><td>Sand gathered behind it</td><td class="n">34 percent of XBeach with waves straight on, 57 percent with waves at 20 degrees.</td></tr>
+    <tr><td>A storm with no surge</td><td>Sand laid offshore</td><td class="n">15 m³ against 43. The model cuts far too little.</td></tr>
+    <tr><td>The strongest storm again, run separately for 24 hours</td><td>Sand laid offshore</td><td class="n">42 m³ against 74. This XBeach run moved more sand than the earlier one, and the cause has not been found.</td></tr>
   </table></div>
   <h4>What it leaves out</h4>
   <ul>
-    <li><b>Sand behind a breakwater.</b> The calm is there, but the beach does not grow into it.</li>
+    <li><b>Waves thrown back</b> by a wall. Structures only absorb them here, so the scour at the foot of a seawall is missing.</li>
     <li><b>The slow surges</b> that groups of storm waves make, which do much of the damage on flat beaches. XBeach includes them.</li>
     <li><b>Sand bars.</b> A storm's deposit is a smooth ramp and not a separate bar.</li>
     <li><b>Mixed sand.</b> Each patch has one grain size.</li>
     <li><b>Tides and currents.</b> The water level stays where you set it.</li>
   </ul>
-  <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for XBeach. The chapter on full simulations will explain how to run it and read the comparison.</p>
+  <p>When you need a firmer answer, <span class="ui">⬇ export case</span> writes the scene for XBeach. <a href="#full">Full simulations</a> explains how to run it and read the comparison.</p>
 </section>
 
 <section id="flume">
@@ -1043,7 +1070,235 @@
     <li><b>Long travel.</b> Waves lose a little height on the way, about 7 percent over 11 meters at draft resolution, where the cells are 2 cm. Finer cells lose less.</li>
     <li><b>Air.</b> The foam is drawn on top of the water and does not change it.</li>
   </ul>
-  <p>For a firmer answer, export the flume to OpenFOAM. The sediment stays still there and the plants do not bend, so use it to check the water. The chapter on full simulations will explain how to run it.</p>
+  <p>For a firmer answer, export the flume to OpenFOAM. The sediment stays still there and the plants do not bend, so use it to check the water. <a href="#full">Full simulations</a> explains how to run it.</p>
+</section>
+
+<section id="full">
+  <h2>Full simulations</h2>
+  <p class="lead">The interfaces answer while you draw, and they simplify to do it. A full simulation takes minutes or hours and works the same scene out in more detail. Sketch first, then run the one or two designs that matter.</p>
+
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Interface</th><th scope="col">Full simulation</th><th scope="col">What it adds</th><th scope="col">What it leaves out</th><th scope="col">Time it takes</th></tr>
+    <tr><td><a href="#river">River</a></td><td>OpenFOAM</td><td>Water in three dimensions, so it can roll, dive and rise</td><td>Moving sediment. The surface stays flat.</td><td>Hours</td></tr>
+    <tr><td><a href="#coast">Coast</a></td><td>XBeach</td><td>Surges from groups of waves, currents, and a bed they move together</td><td>Waves bending around the ends of a wall</td><td>A few minutes to an hour or more</td></tr>
+    <tr><td><a href="#flume">Flume</a></td><td>OpenFOAM</td><td>Water and air together, solved more exactly</td><td>Moving sediment. Plants do not bend.</td><td>About half an hour</td></tr>
+  </table></div>
+  <p>The times are from our own runs. Yours depend on the computer and the size of the case.</p>
+
+  <h3 id="full-need">What you need</h3>
+  <p>OpenFOAM and XBeach are free programs made by others. You install them once. The setup guide for your computer goes through it step by step.</p>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Your computer</th><th scope="col">Sediment runs</th><th scope="col">Setup guide</th></tr>
+    <tr><td>Mac</td><td>River and flume, with OpenFOAM</td><td><a href="https://github.com/bradcantrell/sediment/blob/main/docs/mac.md">Set up on a Mac</a></td></tr>
+    <tr><td>Windows</td><td>Coast, with XBeach</td><td><a href="https://github.com/bradcantrell/sediment/blob/main/docs/windows.md">Set up on Windows</a></td></tr>
+    <tr><td>Linux</td><td>All three</td><td><a href="https://github.com/bradcantrell/sediment/blob/main/docs/linux.md">Set up on Linux</a></td></tr>
+  </table></div>
+  <p>If your computer does not run the one you need, export the case and run it on one that does. The result opens on any computer.</p>
+  <div class="panel">
+    <img src="media/app-settings.webp" width="1100" height="1034" loading="lazy" alt="The Settings window on Linux, with a line for XBeach, a line for OpenFOAM and a place for the runs.">
+    <dl>
+      <dt><span class="ui">find</span></dt><dd>Looks for the program in the usual places. Green text says that it starts.</dd>
+      <dt><span class="ui">choose</span></dt><dd>Lets you pick it yourself.</dd>
+      <dt><span class="ui">test</span></dt><dd>Starts it once to check that it works.</dd>
+      <dt><span class="ui">kept in</span></dt><dd>The folder where every run is saved. A river run can take more than half a gigabyte.</dd>
+      <dt><span class="ui">cores for OpenFOAM</span></dt><dd>How much of the computer a run may use. More is faster. Leave one or two free for yourself.</dd>
+      <dt><span class="ui">stop a run after</span></dt><dd>A limit in hours, so a run that has gone wrong ends by itself.</dd>
+    </dl>
+  </div>
+  <p>On a Mac or on Windows, Settings tells you which of the two programs the app does not run there.</p>
+
+  <h3 id="full-ready">Before you export</h3>
+  <ul>
+    <li><b>Export the flow you want to test.</b> The case is the scene at that moment. If the bed has moved or sediment has settled, the case starts from the changed bed. To test the bed as you drew it, clear the deposits or build the beach again first.</li>
+    <li><b>Check the timeline.</b> Only the objects standing at that moment go into the case.</li>
+    <li><b>Keep it simple.</b> Remove objects that do not matter to the question. Small parts need small cells, and small cells take time.</li>
+    <li><b>Save the scene with a clear name.</b> The run takes the name of the scene file, which helps when you have ten of them.</li>
+  </ul>
+  <p>The coast has two settings of its own, above the export button.</p>
+  <div class="panel">
+    <img src="media/coast-panel-export.webp" width="520" height="198" loading="lazy" alt="The coast's export panel, with sliders for run and morfac and the export button.">
+    <dl>
+      <dt><span class="ui">run</span></dt><dd>Hours of waves to simulate. A longer run takes longer to compute.</dd>
+      <dt><span class="ui">morfac</span></dt><dd>Speeds up the beach. At 10, one hour of waves changes the bed as much as ten hours would. That saves a great deal of time. Keep it near 10 for a storm, because a high number makes each step of the bed too large to trust.</dd>
+    </dl>
+  </div>
+
+  <h3 id="full-app">Run a case from the app</h3>
+  <ol>
+    <li>Open the scene and choose <b>Run &gt; Run This Case</b>. A box asks whether to run it, and shows its name.</li>
+    <li>Press <b>Run</b>. The Runs window opens.</li>
+    <li>Keep working, or close Sediment. The run goes on without it. Keep the computer on and awake, because a run stops if the computer shuts down.</li>
+    <li>A notice appears when it is done, if Sediment is open.</li>
+  </ol>
+  <figure>
+    <img src="media/app-runs.webp" width="1640" height="553" loading="lazy" alt="The Runs window with four runs. One waits, one is running at 64 percent, and two are done.">
+    <figcaption>The Runs window. OpenFOAM does one run at a time, so the weir waits for the islands. XBeach has a line of its own.</figcaption>
+  </figure>
+  <dl class="plain">
+    <dt><span class="ui">open in page</span></dt><dd>Opens the scene with the result beside the live model. River and coast runs have it.</dd>
+    <dt><span class="ui">log</span></dt><dd>Shows what the program is writing as it works. You do not need to follow it. When a run fails, the reason is usually in the last lines.</dd>
+    <dt><span class="ui">folder</span></dt><dd>Opens the files of the run.</dd>
+    <dt><span class="ui">stop</span></dt><dd>Ends a run or takes it out of the line. The files stay.</dd>
+  </dl>
+  <p>To free space, delete a run's folder by hand. Sediment never deletes one.</p>
+
+  <h3 id="full-hand">Run a case by hand</h3>
+  <p>You can also run a case without the app, for example from the web pages or on a computer in a lab.</p>
+  <ol>
+    <li>Press <span class="ui">⬇ export case</span> at the bottom of the panel. A ZIP downloads. In the desktop app, Run This Case offers to save the ZIP when the program is not set up.</li>
+    <li>Unpack the ZIP into a folder whose path has no spaces. Everything the program needs is inside, with a README that says what each file is.</li>
+    <li>Open a terminal in that folder and type the line for your case.</li>
+  </ol>
+  <div class="tablewrap"><table>
+    <tr><th scope="col">Case</th><th scope="col">Type this</th><th scope="col">Then this</th></tr>
+    <tr><td>River</td><td><code>sh Allrun</code></td><td><code>python3 make_result.py</code></td></tr>
+    <tr><td>Flume</td><td><code>./Allrun</code></td><td>Nothing more</td></tr>
+    <tr><td>Coast, on Linux</td><td><code>sh run.sh</code></td><td><code>python3 make_result.py</code></td></tr>
+    <tr><td>Coast, on Windows</td><td><code>run.bat</code></td><td><code>python make_result.py</code></td></tr>
+  </table></div>
+  <p>OpenFOAM has to be loaded in the terminal first, as its own instructions explain. XBeach has to be where the system can find it, or named in a setting called <code>XBEACH</code>, as the README says.</p>
+  <p>The last step writes a file called <code>result.json</code>. Press <span class="ui">open</span> at the top of the river or the coast and choose that file. The scene comes back with the result.</p>
+
+  <h3 id="full-river">Read a river result</h3>
+  <figure class="clip">
+    <video controls muted loop playsinline preload="none" width="1080" height="608" poster="media/full-river.webp" src="media/full-river.mp4" aria-label="Clip. A river scene with three small maps across the top, for OpenFOAM, the live river and the difference. The live map sharpens as it averages."></video>
+    <p class="still-note">This clip needs an internet connection. The picture shows one moment from it.</p>
+    <figcaption>A finished river run. The three maps settle over the first few seconds, while the live river builds up its average.</figcaption>
+  </figure>
+  <p>Three maps appear over the site.</p>
+  <ul>
+    <li><b>OpenFOAM, depth-averaged.</b> The speed in the full simulation, averaged from the surface to the bed. Light is fast.</li>
+    <li><b>live, time-averaged.</b> The speed in the river you have been watching, averaged over about six seconds so that passing eddies cancel out.</li>
+    <li><b>live less OpenFOAM.</b> Where they disagree. Blue means that the live river is slower there, and orange means that it is faster.</li>
+  </ul>
+  <p>The numbers are in the panel, under <b>openfoam result</b>. The most useful are these two.</p>
+  <ul>
+    <li><b>Speed difference, rms.</b> The usual size of the gap between the two, as a share of the inflow speed. On a site with a discharge it is in meters per second.</li>
+    <li><b>Correlation.</b> How alike the two patterns are. At 1 they match exactly. At 0 they have nothing in common.</li>
+  </ul>
+  <p>In the clip, eleven objects stand close together. The difference is 44 percent and the correlation 0.68, so this layout is a hard one for the live river. It gets the calm water behind the blocks in the right places, and misjudges how far each trail reaches. A simpler scene in <a href="#river-trust">the river's checks</a> gave 11 percent and 0.82.</p>
+  <p><span class="ui">hide maps</span> clears the view, and <span class="ui">close</span> puts the result away.</p>
+
+  <h3 id="full-coast">Read a coast result</h3>
+  <figure>
+    <img src="media/full-coast-maps.webp" width="1516" height="460" loading="lazy" alt="Three small maps of sand gained and lost behind a breakwater, from XBeach, from the interface, and the difference.">
+    <figcaption>A storm on a beach with a breakwater. Both models cut the top of the beach and collect sand behind the breakwater.</figcaption>
+  </figure>
+  <p>When the result opens, the interface runs its own beach from the same start, under the same waves, for the same time. Then it shows both.</p>
+  <ul>
+    <li><b>XBeach.</b> Where the full simulation added sand (blue) and took it away (orange).</li>
+    <li><b>interface.</b> The same, from the live model.</li>
+    <li><b>interface - XBeach.</b> The gap between them.</li>
+  </ul>
+  <p>Note the colors. On these maps blue is sand gained, and on the beach itself blue is sand lost.</p>
+  <p>The numbers under <b>xbeach result</b> compare the middle of the shore, between the two thin lines on the first map. The ends are left out, because the edges of XBeach's area disturb them. <b>Deposit</b> and <b>erosion</b> are amounts of sand for each meter of shore. <b>Peak</b> compares the largest change in each, and 1.00 is a match.</p>
+  <p>In the picture, a storm with waves of 3 meters ran for the equivalent of five days. The interface laid down 50 m³ of sand for each meter of shore, against 46 in XBeach, and eroded 12 against 19. The correlation is 0.80. The maps say more than the numbers do. XBeach heaps the sand near the beach, toward the end that the waves are heading for. The interface spreads it evenly over the whole sheltered patch.</p>
+
+  <h3 id="full-flume">Read a flume result</h3>
+  <p>The flume has no comparison in the page yet. Its results are in the files, and you open them with <span class="ui">folder</span>.</p>
+  <ul>
+    <li><b>Water heights.</b> <code>postProcessing/surface/0/height.dat</code> holds the height of the water at 19 points along the flume, through time. Your own gauges are in <code>postProcessing/gauges</code>, in the order you placed them. The file opens in a spreadsheet as columns separated by spaces. The first column is time. After it, each point has two columns. The first is the depth of the water over the bed, and the second is its height above the bottom of the flume.</li>
+    <li><b>Pictures and video.</b> <a href="https://www.paraview.org">ParaView</a> is a free program for looking at simulations. Make an empty file called <code>case.foam</code> in the <code>case</code> folder and open that file in ParaView. Color the flume by <code>alpha.water</code> to see the water, or by <code>U</code> to see its speed.</li>
+  </ul>
+  <p>To compare, read the level at the same place in the flume, with a <span class="ui">gauge</span> or the measuring tools in <a href="#flume-compare">its chapter</a>.</p>
+
+  <h3 id="full-how">How the full simulations work</h3>
+  <h4>1. Space is cut into cells</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 230" role="img" aria-label="Two side views of a river with a block in it. The live river has one layer of columns. OpenFOAM has many layers, with smaller cells around the block.">
+      <rect x="40" y="40" width="400" height="150" class="d-water"/><rect x="520" y="40" width="400" height="150" class="d-water"/>
+      <path class="d-ground" d="M40 190V160C140 150 200 172 300 165S400 150 440 158V190ZM520 190V160C620 150 680 172 780 165S880 150 920 158V190Z"/>
+      <path class="d-rule" d="M80 40V190M120 40V190M160 40V190M200 40V190M240 40V190M280 40V190M320 40V190M360 40V190M400 40V190"/>
+      <path class="d-rule" d="M560 40V190M600 40V190M640 40V190M680 40V190M720 40V190M760 40V190M800 40V190M840 40V190M880 40V190M520 70H920M520 100H920M520 130H920M520 160H920M700 100V190M740 100V190M680 115H760M680 145H760"/>
+      <rect x="230" y="95" width="26" height="70" class="d-wall"/><rect x="710" y="95" width="26" height="70" class="d-wall"/>
+      <text x="40" y="26">live river</text><text x="520" y="26">OpenFOAM</text><text x="40" y="215" class="s">one speed from top to bottom</text><text x="520" y="215" class="s">many layers, smaller cells near objects</text>
+    </svg>
+    <figcaption>The live river keeps one speed for each column of water. OpenFOAM stacks cells on top of each other, and cuts them smaller near the bed and the objects.</figcaption>
+  </figure>
+  <p>The programs keep track of the water in each cell and what passes to its neighbors, as the interfaces do. They use far more cells. The river run in the clip above has 1.8 million of them, and the live river it is compared with has about fifteen thousand.</p>
+
+  <h4>2. OpenFOAM looks for a steady river</h4>
+  <p>A river case has no clock. The program starts from a guess and corrects it, again and again, until the flow in every cell agrees with its neighbors. The number you see in the log is the count of corrections, up to 1,000. The answer is the average river, without the eddies that come and go.</p>
+  <p>Eddies still matter, because they slow the water and mix it. The program estimates their strength instead of drawing each one. That estimate is good along walls and beds. It is weaker in the calm water behind a blunt object, so OpenFOAM can be wrong there too.</p>
+
+  <h4>3. In the flume, water and air share the tank</h4>
+  <p>A flume case does have a clock. It follows the water moment by moment, with air above it, and each cell records how much of it is water. This is the same idea as in <a href="#flume-how">the live flume</a>, solved with more care.</p>
+
+  <h4>4. XBeach follows groups of waves</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 230" role="img" aria-label="A line of waves whose height grows and fades in groups. Below it a slower, longer wave rises and falls with the groups.">
+      <path class="d-line" d="M40 95 L42 77.8 L44 75.8 L46 73.9 L48 72.3 L50 71.1 L52 70.2 L54 69.9 L56 70.0 L58 70.6 L60 71.7 L62 73.2 L64 75.1 L66 77.3 L68 79.7 L70 82.2 L72 84.6 L74 87.0 L76 89.1 L78 90.8 L80 92.0 L82 92.7 L84 92.8 L86 92.2 L88 91.0 L90 89.2 L92 86.8 L94 84.0 L96 80.9 L98 77.6 L100 74.2 L102 71.0 L104 68.2 L106 65.7 L108 64.0 L110 62.9 L112 62.7 L114 63.4 L116 64.9 L118 67.3 L120 70.3 L122 74.1 L124 78.2 L126 82.6 L128 87.0 L130 91.2 L132 95.0 L134 98.2 L136 100.5 L138 101.9 L140 102.2 L142 101.4 L144 99.5 L146 96.6 L148 92.7 L150 88.1 L152 82.9 L154 77.5 L156 72.1 L158 67.0 L160 62.4 L162 58.6 L164 55.8 L166 54.2 L168 53.8 L170 54.8 L172 57.0 L174 60.4 L176 64.8 L178 70.1 L180 75.9 L182 81.9 L184 87.9 L186 93.6 L188 98.6 L190 102.8 L192 105.8 L194 107.5 L196 107.9 L198 106.9 L200 104.6 L202 101.0 L204 96.4 L206 91.0 L208 85.1 L210 78.9 L212 72.8 L214 67.1 L216 62.1 L218 58.0 L220 55.1 L222 53.4 L224 53.0 L226 54.0 L228 56.2 L230 59.6 L232 63.9 L234 69.0 L236 74.5 L238 80.2 L240 85.8 L242 91.0 L244 95.5 L246 99.2 L248 101.8 L250 103.3 L252 103.7 L254 102.8 L256 100.9 L258 97.9 L260 94.2 L262 89.9 L264 85.2 L266 80.5 L268 75.8 L270 71.5 L272 67.8 L274 64.8 L276 62.6 L278 61.4 L280 61.1 L282 61.8 L284 63.3 L286 65.6 L288 68.5 L290 71.8 L292 75.5 L294 79.1 L296 82.7 L298 86.0 L300 88.9 L302 91.2 L304 92.9 L306 93.9 L308 94.1 L310 93.7 L312 92.6 L314 91.0 L316 88.8 L318 86.4 L320 83.7 L322 81.0 L324 78.3 L326 75.8 L328 73.6 L330 71.8 L332 70.5 L334 69.6 L336 69.3 L338 69.4 L340 70.1 L342 71.3 L344 72.8 L346 74.6 L348 76.7 L350 78.9 L352 81.1 L354 83.2 L356 85.2 L358 86.9 L360 88.2 L362 89.2 L364 89.7 L366 89.8 L368 89.4 L370 88.6 L372 87.3 L374 85.6 L376 83.7 L378 81.5 L380 79.2 L382 76.8 L384 74.6 L386 72.6 L388 70.8 L390 69.5 L392 68.6 L394 68.3 L396 68.5 L398 69.3 L400 70.7 L402 72.6 L404 75.0 L406 77.7 L408 80.7 L410 83.7 L412 86.7 L414 89.5 L416 91.9 L418 93.8 L420 95.1 L422 95.7 L424 95.6 L426 94.6 L428 92.8 L430 90.3 L432 87.2 L434 83.6 L436 79.7 L438 75.6 L440 71.6 L442 67.8 L444 64.6 L446 61.9 L448 60.2 L450 59.3 L452 59.5 L454 60.7 L456 63.0 L458 66.1 L460 70.1 L462 74.7 L464 79.7 L466 84.9 L468 89.9 L470 94.6 L472 98.6 L474 101.8 L476 104.0 L478 105.1 L480 104.9 L482 103.4 L484 100.7 L486 97.0 L488 92.3 L490 86.9 L492 81.2 L494 75.2 L496 69.5 L498 64.1 L500 59.6 L502 56.0 L504 53.5 L506 52.4 L508 52.6 L510 54.2 L512 57.1 L514 61.2 L516 66.1 L518 71.8 L520 77.9 L522 84.1 L524 90.1 L526 95.6 L528 100.3 L530 104.0 L532 106.4 L534 107.5 L536 107.3 L538 105.7 L540 102.9 L542 98.9 L544 94.1 L546 88.6 L548 82.8 L550 76.9 L552 71.2 L554 66.1 L556 61.8 L558 58.4 L560 56.1 L562 55.1 L564 55.3 L566 56.8 L568 59.3 L570 62.8 L572 67.1 L574 71.8 L576 76.9 L578 82.0 L580 86.8 L582 91.2 L584 94.9 L586 97.7 L588 99.6 L590 100.4 L592 100.3 L594 99.1 L596 97.1 L598 94.2 L600 90.8 L602 87.0 L604 83.0 L606 79.0 L608 75.2 L610 71.8 L612 68.9 L614 66.7 L616 65.2 L618 64.5 L620 64.6 L622 65.4 L624 66.9 L626 69.0 L628 71.6 L630 74.4 L632 77.4 L634 80.4 L636 83.2 L638 85.8 L640 88.0 L642 89.7 L644 90.9 L646 91.5 L648 91.5 L650 91.0 L652 90.0 L654 88.5 L656 86.7 L658 84.6 L660 82.4 L662 80.0 L664 77.8 L666 75.7 L668 73.8 L670 72.3 L672 71.1 L674 70.4 L676 70.2 L678 70.4 L680 71.1 L682 72.2 L684 73.7 L686 75.5 L688 77.5 L690 79.7 L692 81.9 L694 84.0 L696 86.1 L698 87.8 L700 89.2 L702 90.2 L704 90.8 L706 90.8 L708 90.3 L710 89.2 L712 87.7 L714 85.7 L716 83.4 L718 80.8 L720 78.0 L722 75.3 L724 72.6 L726 70.3 L728 68.3 L730 66.8 L732 65.9 L734 65.7 L736 66.2 L738 67.4 L740 69.4 L742 71.9 L744 75.0 L746 78.4 L748 82.1 L750 85.9 L752 89.4 L754 92.7 L756 95.5 L758 97.5 L760 98.8 L762 99.1 L764 98.5 L766 97.0 L768 94.5 L770 91.2 L772 87.2 L774 82.7 L776 77.9 L778 73.1 L780 68.5 L782 64.3 L784 60.8 L786 58.2 L788 56.6 L790 56.1 L792 56.9 L794 58.8 L796 61.8 L798 65.8 L800 70.6 L802 76.0 L804 81.7 L806 87.4 L808 92.8 L810 97.7 L812 101.8 L814 104.8 L816 106.6 L818 107.1 L820 106.3 L822 104.1 L824 100.8 L826 96.3 L828 91.0 L830 85.2 L832 79.0 L834 72.9 L836 67.1 L838 61.9 L840 57.7 L842 54.5 L844 52.6 L846 52.1 L848 52.9 L850 55.1 L852 58.5 L854 63.0 L856 68.3 L858 74.1 L860 80.1 L862 86.1 L864 91.7 L866 96.7 L868 100.8 L870 103.8 L872 105.6 L874 106.0 L876 105.2 L878 103.2 L880 100.1 L882 96.0 L884 91.2 L886 86.0 L888 80.6 L890 75.3 L892 70.4 L894 66.0 L896 62.5 L898 59.9 L900 58.4 L902 58.0 L904 58.6 L906 60.3 L908 63.0 L910 66.3 L912 70.2 L914 74.5 L916 78.9 L918 83.2 L920 87.2"/>
+      <path class="d-flow" d="M40 175C100 175 130 200 190 200S290 160 350 160S450 200 510 200S610 160 670 160S770 200 830 200S890 180 920 178"/>
+      <text x="40" y="30">waves arrive in groups</text><text x="40" y="150" class="s">the slow surge that travels with them</text>
+    </svg>
+    <figcaption>Waves come in sets, high ones together and then low ones. Each set pushes a slow surge ahead of it that runs far up the beach.</figcaption>
+  </figure>
+  <p>XBeach does not draw each wave. It follows the energy of the groups, which rises and falls over a minute or so. Those groups drive a slow surge up the beach. On a flat beach in a big storm, the surge is what reaches the dune and cuts it. The live coast has no such surge.</p>
+  <p>XBeach moves the bed as it goes, from the currents and the stirring of the waves. It also lets a dune slump when the water undercuts it.</p>
+
+  <details>
+    <summary>The settings behind each case</summary>
+    <div>
+      <p><b>River.</b> Steady, incompressible flow with the k-epsilon model of turbulence (Launder and Spalding 1974), solved with <code>foamRun</code> in OpenFOAM 14 or <code>simpleFoam</code> in the version from openfoam.com. The surface is a flat lid without friction. The mesh is made by <code>blockMesh</code> and cut to the bed and the objects by <code>snappyHexMesh</code>.</p>
+      <p><b>Flume.</b> Water and air as two fluids with a tracked surface, the volume of fluid method (Hirt and Nichols 1981), on the grid of the live flume, one cell thick. A steady current uses k-epsilon with rough walls. Waves use no turbulence model unless you choose one. Stones and plants are porous zones with the same resistance as in the live flume.</p>
+      <p><b>Coast.</b> XBeach in its surfbeat mode (Roelvink and others 2009), on 120 by 40 cells. A cell is 5 m across the shore and 10 m along it on the standard beach. Waves enter as a JONSWAP spectrum with your height, period, direction and spread. Rock and structures are hard cells, and all loose ground is one sand.</p>
+      <h4>Sources</h4>
+      <ul>
+        <li>Hirt, C. W., and Nichols, B. D. (1981). Volume of fluid (VOF) method for the dynamics of free boundaries. <i>Journal of Computational Physics</i>, 39(1), 201–225.</li>
+        <li>Launder, B. E., and Spalding, D. B. (1974). The numerical computation of turbulent flows. <i>Computer Methods in Applied Mechanics and Engineering</i>, 3(2), 269–289.</li>
+        <li>Roelvink, D., Reniers, A., van Dongeren, A., van Thiel de Vries, J., McCall, R., and Lescinski, J. (2009). Modelling storm impacts on beaches, dunes and barrier islands. <i>Coastal Engineering</i>, 56(11–12), 1133–1152.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h3 id="full-differ">When the two disagree</h3>
+  <p>Neither one is the real place. A full simulation is a more careful model, and it still depends on what you drew and the numbers you gave it. When they differ, ask these questions in order.</p>
+  <ol>
+    <li><b>Is it the same scene?</b> Check that the objects, the water level and the bed match, and that the case was exported before you changed anything.</li>
+    <li><b>Is it something the live model leaves out?</b> Each chapter ends with a list. If your question depends on one of those things, believe the full simulation.</li>
+    <li><b>Do they agree on which design is better?</b> Often they differ on the amount and agree on the order. For a design choice, the order may be all you need.</li>
+    <li><b>Is a person or a building at risk?</b> Then neither is enough. Take the case and the question to a hydraulic or coastal engineer. The exported files are a good place for that conversation to start.</li>
+  </ol>
+</section>
+
+<section id="help">
+  <h2>Help</h2>
+
+  <h3 id="help-trouble">When something goes wrong</h3>
+  <dl class="plain">
+    <dt>Nothing moves.</dt><dd>It is paused. Click the site once and press <kbd>Space</kbd>.</dd>
+    <dt>A key does nothing.</dt><dd>A slider still has the keyboard. Click the site first.</dd>
+    <dt>It runs slowly.</dt><dd>Choose a coarser <span class="ui">grid</span> in the river or draft resolution in the flume, and close other heavy programs. In the app, <b>Help &gt; Copy Speed Report</b> puts a report on the clipboard that you can send with a question.</dd>
+    <dt>The flume stays blank in a browser.</dt><dd>The flume needs WebGPU, which older browsers lack. Use an up to date Chrome or Edge, or the desktop app.</dd>
+    <dt>My model came in at the wrong size.</dt><dd>The file has to be in meters. Set the units in Rhino or Blender before you export it. See <a href="#river-site">Use your own site</a>.</dd>
+    <dt>The picture is a mess and I want to start over.</dt><dd>Press <span class="ui">new</span>. Save the scene first if you may want it back.</dd>
+    <dt>Settings does not find OpenFOAM or XBeach.</dt><dd>Press <span class="ui">choose</span> and point to it. The setup guides say where each one usually is.</dd>
+    <dt>OpenFOAM refuses the folder.</dt><dd>It cannot work in a path with a space in it. Choose another runs folder in Settings.</dd>
+    <dt>A run failed.</dt><dd>Press <span class="ui">log</span> and read the last lines. If the river's flow became unstable, remove very thin objects and very shallow water, then export again.</dd>
+    <dt>A run says it stopped without finishing.</dt><dd>The computer shut down or restarted during the run. Open the scene again and run it again. It starts from the beginning.</dd>
+  </dl>
+
+  <h3 id="help-words">Words used in this guide</h3>
+  <dl class="plain">
+    <dt>Accretion</dt><dd>Ground building up, because more sediment arrives than leaves.</dd>
+    <dt>Case</dt><dd>A folder with everything a full simulation needs for one run.</dd>
+    <dt>Correlation</dt><dd>A number for how alike two patterns are. 1 is a perfect match and 0 is none. Below 0, one rises where the other falls.</dd>
+    <dt>Crest</dt><dd>The top of a wall or of a wave.</dd>
+    <dt>Datum</dt><dd>The level that heights are measured from. On the coast it is mean sea level.</dd>
+    <dt>Deposition</dt><dd>Sediment coming to rest.</dd>
+    <dt>Discharge</dt><dd>How much water passes each second, in cubic meters.</dd>
+    <dt>Drift</dt><dd>Sand carried along a shore by waves that arrive at an angle.</dd>
+    <dt>Erosion</dt><dd>Ground wearing away, because more sediment leaves than arrives.</dd>
+    <dt>Grain size, D50</dt><dd>The middle size of the sediment. Half of it is finer.</dd>
+    <dt>Groyne</dt><dd>A wall that runs out from the beach to hold drifting sand.</dd>
+    <dt>Hydraulic jump</dt><dd>The place where fast, shallow water turns abruptly slow and deep.</dd>
+    <dt>Lee</dt><dd>The sheltered side.</dd>
+    <dt>Roughness</dt><dd>How much the bed slows the water. Grass and boulders are rough, and smooth mud is not.</dd>
+    <dt>Salient</dt><dd>A bulge in the shoreline behind a breakwater, built from sand that settles in the calm.</dd>
+    <dt>Scour</dt><dd>A hole that moving water digs beside an object.</dd>
+    <dt>Significant wave height, Hs</dt><dd>The average height of the highest third of the waves, close to what an observer would report.</dd>
+    <dt>Storm surge</dt><dd>Sea level raised for a while by wind and low pressure.</dd>
+  </dl>
 </section>
 </main>
 </div>
@@ -1053,6 +1308,8 @@
   for (const v of clips) {
     v.addEventListener('play', () => clips.forEach(o => { if (o !== v) o.pause(); }));
     v.addEventListener('error', () => v.closest('figure').classList.add('no-video'));
+    // In the desktop app the clips are not on the disk. They play from the web page.
+    if (location.protocol === 'app:') v.src = 'https://bradcantrell.github.io/sediment/guide/' + v.getAttribute('src');
   }
   // The contents list marks the part being read.
   const links = new Map([...document.querySelectorAll('nav.toc a')].map(a => [a.hash.slice(1), a]));

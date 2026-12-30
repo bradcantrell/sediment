@@ -6,7 +6,7 @@ A desktop shell around the three sediment interfaces: river (`sediment-interface
 The pages are loaded as they are. Nothing in their repos changes for the desktop, so the web
 and the desktop stay one codebase.
 
-**To set it up and use it:** [Mac](docs/mac.md), [Windows](docs/windows.md), [Linux](docs/linux.md).
+**To set it up and use it:** [Mac](docs/mac.md), [Windows](docs/windows.md), [Linux](docs/linux.md). The [user's guide](docs/guide/index.html) explains every feature.
 
 ## What the shell adds
 
@@ -27,6 +27,8 @@ and the desktop stay one codebase.
 - **Unsaved changes.** The pages keep their own scene between visits, so closing loses no drawing. Sediment
   asks when a scene file is open and older than the drawing (closing, or going to another page), and when
   another scene or a result would replace a drawing that is in no file and no run (`unsaved.js`).
+- **The user's guide** (Help menu, F1). `docs/guide/index.html`, the same page as on the web. The app carries its text and
+  pictures. The clips stay on the web, and that window may fetch them from the public site and nothing else.
 - **Full screen** (View menu, F11).
 
 ## Run
@@ -137,12 +139,12 @@ same `result.json` opens on the web with the page's **open** button, for a case 
 
     xvfb-run -a node dev/smoke.js    # Linux; PLAYWRIGHT=<playwright-core folder> if not installed here
 
-Twenty checks on the real window: the pages come from the right place, the three pages load from disk and draw, the network is refused, a
+Twenty-eight checks on the real window: the pages come from the right place, the three pages load from disk and draw, the network is refused, a
 checkout's notes and tools are not served, the tabs change page, a scene of each model goes
 to a file and comes back, Settings starts empty, tests a solver and keeps what is saved, each page's export is caught for a run, and a river case sent with Run
 This Case reaches the runner (started here without ssh, with OpenFOAM hidden from it so the run fails
 at once), a run's result opens in its page from another page, and a coast case runs on this computer with a stand-in
-solver. On a Linux machine where Electron's sandbox helper is not set up, add
+solver, and the user's guide opens with its pictures. On a Linux machine where Electron's sandbox helper is not set up, add
 `SEDIMENT_NO_SANDBOX=1` (tests only).
 
     node dev/local_checks.js         # the runner for this computer, without the window

@@ -90,9 +90,10 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   // 5a. a menu shortcut pressed over the page reaches the menu (the pages once kept every key, and on a Mac Cmd-Q did nothing)
   await main(({}) => global.sedimentTest.showModel('river')); await ready('river');
   await page.mouse.click(400, 400); await page.waitForTimeout(300);
-  await eapp.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.focus(); for (const type of ['keyDown', 'keyUp']) w.webContents.sendInputEvent({ type, keyCode: '2', modifiers: ['control'] }); });
-  const keyOk = await page.waitForFunction(() => location.hostname === 'coast', null, { timeout: 8000 }).then(() => true, () => false);
-  check(keyOk, 'a menu shortcut pressed over the page reaches the menu', keyOk ? 'Ctrl+2 showed the coast page' : 'Ctrl+2 was kept by the page');
+  // a window without the focus gets no shortcuts, as when several copies of this check run at once and take it from each other
+  const inFront = await eapp.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.focus(); const f = w.isFocused(); for (const type of ['keyDown', 'keyUp']) w.webContents.sendInputEvent({ type, keyCode: '2', modifiers: ['control'] }); return f; });
+  const k0 = Date.now(), keyOk = await page.waitForFunction(() => location.hostname === 'coast', null, { timeout: 30000 }).then(() => true, () => false);
+  check(keyOk, 'a menu shortcut pressed over the page reaches the menu', keyOk ? 'Ctrl+2 showed the coast page after ' + ((Date.now() - k0) / 1000).toFixed(1) + ' s' : inFront ? 'Ctrl+2 was kept by the page' : 'the window did not have the focus, run this check alone');
 
   // 5b. the speed report (Help menu) has the machine, the card and the page's own timings
   await main(({}) => global.sedimentTest.showModel('river')); await ready('river'); await page.evaluate(() => { paused = false; });
@@ -189,6 +190,15 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   const viaNote = await page.waitForFunction(() => location.hostname === 'coast' && typeof xbResult !== 'undefined' && !!xbResult, null, { timeout: 60000 }).then(() => true, () => false);
   check(noted && /XBeach finished/.test(noteText) && viaNote, 'a finished run is told on the page, and the note opens its result', noteText.replace(/\s+/g, ' ') + ' · ' + (viaNote ? 'result shown' : 'result not shown'));
 
+  // 5f2. a result asked for while another page is still on its way: it was handed to the page being left, and lost
+  const lost = [];
+  for (const wait of [0, 8, 50]) {
+    await main(({}) => global.sedimentTest.showModel('flume')); await new Promise(r => setTimeout(r, wait));
+    main(({}, id) => global.sedimentTest.openRunResult(id), hs.id).catch(() => {});
+    if (!await page.waitForFunction(() => location.hostname === 'coast' && typeof xbResult !== 'undefined' && !!xbResult, null, { timeout: 60000 }).then(() => true, () => false)) { lost.push(wait); break; }
+  }
+  check(!lost.length, 'a result asked for while another page is loading is not lost', lost.length ? 'lost ' + lost[0] + ' ms after' : 'asked 0, 8 and 50 ms after');
+
   // 5g. unsaved changes: nothing is asked of a scene left alone, whatever the page does by itself
   const T5 = (fn, ...a) => main(({}, [fn, a]) => global.sedimentTest[fn](...a), [fn, a]);
   const asked = () => main(({}) => global.sedimentTest.asked.splice(0));
@@ -223,6 +233,20 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   await T5('closeWin'); await page.waitForTimeout(1200); const n5 = await asked();
   check(n5.length === 1 && /closes/.test(n5[0]) && await T5('currentId') === 'river', 'closing with a changed file asks first, and cancel keeps the window', n5.join(' / '));
   await answer(1);
+
+  // 5z. the user's guide: a window of its own, with its text and pictures from the app. It may fetch the guide's clips and nothing else
+  {
+    const opened = eapp.waitForEvent('window'); await main(({}) => { global.sedimentTest.showGuide(); });
+    const g = await opened; await g.waitForSelector('#help');
+    const got = await g.evaluate(async () => {
+      const imgs = Array.from(document.images); imgs.forEach(i => { i.loading = 'eager'; }); await Promise.all(imgs.map(i => i.decode().catch(() => {})));
+      const st = async (u) => { try { return (await fetch(u, { mode: 'no-cors' })).status; } catch (e) { return 'refused'; } };
+      return { url: location.href, imgs: imgs.length, broken: imgs.filter(i => !i.naturalWidth).length, clips: Array.from(document.querySelectorAll('video')).every(v => v.src.startsWith('https://bradcantrell.github.io/sediment/guide/media/')),
+        poster: (await fetch(document.querySelector('video').poster)).status, out: await st('https://example.com/'), page: await st('app://river/index.html'), links: Array.from(document.querySelectorAll('nav a')).length };
+    });
+    check(got.url === 'app://guide/index.html' && got.imgs > 5 && !got.broken && got.clips && got.poster === 200 && got.out === 'refused' && got.page === 'refused' && got.links > 30, 'the user\'s guide opens from the app with its pictures, and reaches only its own clips', JSON.stringify(got));
+    await g.close();
+  }
 
   // 6. a file that is not a scene is refused without changing the page (the error box is not shown under test)
   const gpu = await page.evaluate(async () => { if (!navigator.gpu) return 'no navigator.gpu'; try { const a = await navigator.gpu.requestAdapter(); return a ? 'adapter found' : 'no adapter'; } catch (e) { return 'error ' + e.message; } });

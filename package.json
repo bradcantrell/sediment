@@ -36,6 +36,8 @@
       "LICENSE",
       "package.json",
       "vendor/**",
+      "docs/guide/**",
+      "!docs/guide/**/*.mp4",
       "pages/**"
     ],
     "artifactName": "Sediment-${version}-${os}-${arch}.${ext}",

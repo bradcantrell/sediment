@@ -38,7 +38,12 @@ const FILE_KIND = 'sediment-desktop-scene';
 const SERVED = new Set(['.html', '.js', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.gif', '.webp', '.ico', '.wasm', '.woff', '.woff2', '.ttf']);
 const NOT_SERVED = new Set(['dev', 'research', 'node_modules', 'spike']);
 
+// The user's guide (docs/guide). The app carries its text and pictures. Its clips are large and play from the public site.
+const GUIDE_SITE = 'https://bradcantrell.github.io/sediment/guide/';
+const guideRoot = () => path.join(__dirname, 'docs', 'guide');
+
 function pageRoot(id) {
+  if (id === 'guide') return guideRoot();
   const m = MODELS.find(x => x.id === id);
   if (!m) return null;
   if (process.env.SEDIMENT_PAGES) return path.join(process.env.SEDIMENT_PAGES, id);
@@ -55,7 +60,8 @@ function fileFor(url) {
   if (rel === '/' || rel === '') rel = '/index.html';
   const parts = rel.split('/').filter(Boolean);
   if (!parts.length || parts.some(p => p === '..' || p.startsWith('.')) || NOT_SERVED.has(parts[0])) return null;
-  if (!SERVED.has(path.extname(parts[parts.length - 1]).toLowerCase())) return null;
+  const ext = path.extname(parts[parts.length - 1]).toLowerCase();
+  if (!SERVED.has(ext) && !(u.hostname === 'guide' && ext === '.obj')) return null;      // the guide's practice files
   const file = path.join(root, ...parts);
   if (!file.startsWith(path.resolve(root) + path.sep)) return null;
   return file;
@@ -80,6 +86,7 @@ if (GPU_FLAGS.includes('vulkan') && process.platform === 'linux') app.commandLin
 
 let win = null;
 let sceneFile = null;            // the file the scene in the window was opened from or saved to
+let going = null;                // the page on its way, until it is there. currentId() is still the one before it
 let pending = null;              // a scene to hand to a page once it has loaded: { id, text, file }
 
 function currentId() {
@@ -100,7 +107,7 @@ async function showModel(id, asked) {
     if (!asked && sceneFile && !await mayLeave('before you go to the ' + id + ' page')) return false;
     sceneFile = null;
   }
-  if (win) win.loadURL('app://' + id + '/index.html');
+  if (win) { going = id; win.loadURL('app://' + id + '/index.html'); }
   return true;
 }
 
@@ -125,10 +132,11 @@ async function ask(o) {
   return (await dialog.showMessageBox(win, o)).response;
 }
 
-// The page has finished loading, with its scene in it.
+// The page has finished loading, with its scene in it. (The load event alone does not say so: that of a page
+// left halfway can come after the next page has arrived and before it is built.)
 async function whenReady(id) {
   for (let k = 0; k < 120 && win && currentId() === id; k++) {
-    if (await win.webContents.executeJavaScript("typeof sceneSaveArmed === 'undefined' ? typeof captureScene === 'function' : sceneSaveArmed", true).catch(() => false)) return;
+    if (await win.webContents.executeJavaScript("location.hostname === '" + id + "' && document.readyState === 'complete' && (typeof sceneSaveArmed === 'undefined' ? typeof captureScene === 'function' : sceneSaveArmed)", true).catch(() => false)) return;
     await new Promise(r => setTimeout(r, 250));
   }
 }
@@ -203,7 +211,7 @@ async function openSceneFile(file) {
   const p = parseSceneFile(file);
   if (p.why) { dialog.showErrorBox('Not opened', p.why); return false; }
   p.file = file;
-  if (currentId() === p.id) return giveScene(p);
+  if (!going && currentId() === p.id) { await whenReady(p.id); return giveScene(p); }
   return goThenGive(p);
 }
 
@@ -213,7 +221,7 @@ async function openSceneDoc(doc, label) {
   const p = parseSceneDoc(doc);
   if (p.why) { dialog.showErrorBox('Not opened', p.why); return false; }
   p.file = null; p.label = label;
-  if (currentId() === p.id) return giveScene(p);
+  if (!going && currentId() === p.id) { await whenReady(p.id); return giveScene(p); }
   return goThenGive(p);
 }
 // The other model's page first, then the scene (see did-finish-load).
@@ -310,7 +318,7 @@ function buildMenu() {
       { role: 'toggleDevTools' },
     ] },
     { role: 'windowMenu' },
-    { label: 'Help', submenu: [{ label: 'About Sediment', click: showAbout }, { label: 'Copy Speed Report', click: showSpeedReport }] },
+    { label: 'Help', submenu: [{ label: 'User\'s Guide', accelerator: 'F1', click: showGuide }, { type: 'separator' }, { label: 'About Sediment', click: showAbout }, { label: 'Copy Speed Report', click: showSpeedReport }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -339,6 +347,7 @@ function createWindow() {
     else if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  wc.on('did-navigate', () => { going = null; });
   wc.on('did-finish-load', () => {
     setTitle();
     const id = currentId();
@@ -361,12 +370,38 @@ function createWindow() {
   showModel(first);
 }
 
+// Help > User's Guide: a window of its own, with a session of its own. The pages' session never reaches the
+// network. This one may ask for the guide's clips on the public site and for nothing else.
+let guideWin = null;
+function showGuide() {
+  if (guideWin) { guideWin.show(); guideWin.focus(); return guideWin; }
+  const ses = session.fromPartition('guide');             // in memory: nothing is kept
+  if (!ses.protocol.isProtocolHandled('app')) {
+    ses.protocol.handle('app', serve);
+    ses.webRequest.onBeforeRequest((d, done) => {
+      const ok = d.url.startsWith('app://guide/') || d.url.startsWith(GUIDE_SITE + 'media/') || /^(data|blob|devtools):/.test(d.url);
+      done({ cancel: !ok });
+    });
+  }
+  guideWin = new BrowserWindow({ width: 1240, height: 900, minWidth: 420, minHeight: 400, title: 'Sediment user\'s guide',
+    webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const wc = guideWin.webContents;
+  const out = (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); };
+  wc.on('will-navigate', (e, url) => { if (url.startsWith('app://guide/')) return; e.preventDefault(); out(url); });
+  wc.setWindowOpenHandler(({ url }) => { out(url); return { action: 'deny' }; });
+  guideWin.on('closed', () => { guideWin = null; });
+  guideWin.loadURL('app://guide/index.html');
+  return guideWin;
+}
+
+function serve(req) {
+  const file = fileFor(req.url);
+  if (!file || !fs.existsSync(file)) return new Response('not found', { status: 404 });
+  return net.fetch(pathToFileURL(file).toString());
+}
+
 app.whenReady().then(() => {
-  protocol.handle('app', (req) => {
-    const file = fileFor(req.url);
-    if (!file || !fs.existsSync(file)) return new Response('not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
-  });
+  protocol.handle('app', (req) => new URL(req.url).hostname === 'guide' ? new Response('not found', { status: 404 }) : serve(req));
   // The one outside file the pages ask for, from disk. Every other request to the network is
   // refused: the shell works with no connection and sends nothing out.
   session.defaultSession.protocol.handle('https', (req) => {
@@ -388,6 +423,6 @@ app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(
 
 // For the checks (dev/smoke.js): the same paths the menu takes, without the file dialogs.
 if (process.env.SEDIMENT_TEST) {
-  global.sedimentTest = { asked: [], answer: 1, showModel, mayLeave, notify: runs.notify, closeWin: () => win.close(), currentId, saveSceneTo, openSceneFile, fileFor, aboutText, speedReport, packaged: () => app.isPackaged, title: () => (win ? win.getTitle() : ''),
+  global.sedimentTest = { asked: [], answer: 1, showModel, showGuide, mayLeave, notify: runs.notify, closeWin: () => win.close(), currentId, saveSceneTo, openSceneFile, fileFor, aboutText, speedReport, packaged: () => app.isPackaged, title: () => (win ? win.getTitle() : ''),
                           submitRun: (id, name) => runs.submit(id, name), exportCase: (id) => runs.exportCase(id), openRunResult: (id) => runs.openResult(id), runStatus: (ids) => runs.call('status', { ids }), showRuns: runs.showRuns, folderUrl: runs.folderUrl, settings };
 }
