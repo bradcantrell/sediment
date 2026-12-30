@@ -237,6 +237,23 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   check(n5.length === 1 && /closes/.test(n5[0]) && await T5('currentId') === 'river', 'closing with a changed file asks first, and cancel keeps the window', n5.join(' / '));
   await answer(1);
 
+  // 5h. a page's own save button is File > Save Scene: the app has the file, and calls the scene saved
+  const pressed = [];
+  for (const [id, button] of [['river', '#save-scene'], ['coast', '#save-scene'], ['flume', '#save']]) {
+    const f = path.join(tmp, 'button-' + id + '.sediment.json');
+    await answer(1); await T5('showModel', id); await ready(id); await page.waitForTimeout(800); await asked();
+    await main(({ dialog }, f) => { global.saveAsked = 0; dialog.showSaveDialog = async () => { global.saveAsked++; return { canceled: false, filePath: f }; }; }, f);
+    await main(({}) => global.sedimentTest.forgetFile());
+    await page.evaluate(() => { if (location.hostname === 'flume') scene.gauges.push({ id: 997, x: 3.33 }); else obstacles.push({ type: 'circle', x: 0.3 * width, y: 0.3 * height, size: 34, rotation: 0, clips: [{ start: 0, dur: Infinity }] }); });
+    await page.click(button);
+    for (let k = 0; k < 50 && !fs.existsSync(f); k++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300); await asked(); await answer(2);
+    const n = await main(({}) => global.saveAsked), wrote = fs.existsSync(f) && /"size":34|3\.33/.test(fs.readFileSync(f, 'utf8')), free = await T5('mayLeave', 'x'), q = (await asked()).length;
+    pressed.push(id + ' ' + [n, wrote, free, q].join(' '));
+  }
+  check(pressed.every(q => / 1 true true 0$/.test(q)), "a page's save button saves as File > Save Scene does", pressed.join(', '));
+  await answer(1);
+
   // 5z. the user's guide: a window of its own, with its text and pictures from the app. It may fetch the guide's clips and nothing else
   {
     const opened = eapp.waitForEvent('window'); await main(({}) => { global.sedimentTest.showGuide(); });

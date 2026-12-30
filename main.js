@@ -424,6 +424,7 @@ app.whenReady().then(() => {
   session.defaultSession.protocol.handle('http', () => new Response('the desktop shell does not use the network', { status: 403 }));
 
   runs.init({ win: () => win, currentId, openSceneDoc, label: (id) => (MODELS.find(m => m.id === id) || { label: id }).label,
+              saveScene: () => saveScene(false),
               saved: async (id) => { const t = await readScene().catch(() => null); if (t && currentId() === id) unsaved.mark(id, t); },
               sceneName: () => (sceneFile ? path.basename(sceneFile).replace(/\.sediment\.json$|\.json$/, '') : null) });
   buildMenu();
@@ -436,6 +437,6 @@ app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(
 
 // For the checks (dev/smoke.js): the same paths the menu takes, without the file dialogs.
 if (process.env.SEDIMENT_TEST) {
-  global.sedimentTest = { asked: [], answer: 1, showModel, showGuide, mayLeave, notify: runs.notify, closeWin: () => win.close(), currentId, saveSceneTo, openSceneFile, fileFor, aboutText, speedReport, packaged: () => app.isPackaged, title: () => (win ? win.getTitle() : ''),
+  global.sedimentTest = { asked: [], answer: 1, forgetFile: () => { sceneFile = null; }, showModel, showGuide, mayLeave, notify: runs.notify, closeWin: () => win.close(), currentId, saveSceneTo, openSceneFile, fileFor, aboutText, speedReport, packaged: () => app.isPackaged, title: () => (win ? win.getTitle() : ''),
                           submitRun: (id, name) => runs.submit(id, name), exportCase: (id) => runs.exportCase(id), openRunResult: (id) => runs.openResult(id), runStatus: (ids) => runs.call('status', { ids }), showRuns: runs.showRuns, folderUrl: runs.folderUrl, settings };
 }

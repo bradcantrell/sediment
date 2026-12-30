@@ -79,6 +79,8 @@ async function call(cmd, o, where) {
 // The page's export, caught on its way to the Downloads folder.
 function catchDownloads() {
   session.defaultSession.on('will-download', (e, item) => {
+    // A page's own save button: the same as File > Save Scene, so the app knows the scene is saved and where.
+    if (!capture && hooks.saveScene && /^(\w+-)?scene\.json$/.test(item.getFilename())) { e.preventDefault(); hooks.saveScene(); return; }
     if (!capture) return;                          // an ordinary export: the usual save dialog
     const c = capture; capture = null; clearTimeout(c.timer);
     const file = path.join(app.getPath('temp'), 'sediment-run-' + process.pid + '-' + Date.now() + '.zip');
