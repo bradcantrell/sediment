@@ -183,6 +183,21 @@ const check = (ok, name, detail) => { console.log((ok ? '  PASS  ' : '  FAIL  ')
   }
   check(sv.ok && hr && hr.state === 'done' && hr.result && hr.folder.startsWith(herePath) && hereShown, 'a case runs on this computer and its result opens in its page', hs.error || (hr ? hr.state + (hr.error ? ': ' + hr.error : '') : 'no run') + ', ' + (hereShown ? 'shown' : 'not shown'));
 
+  // 5e2. a flume run finished before its page could show results has none written: it is made when it is opened
+  await main(({}) => global.sedimentTest.showModel('flume')); await ready('flume');
+  const oldId = '2026-12-01-1200-flume-abcdef', oldCase = path.join(herePath, oldId, 'case'), oput = (f, t) => { fs.mkdirSync(path.dirname(path.join(oldCase, f)), { recursive: true }); fs.writeFileSync(path.join(oldCase, f), t); };
+  const fscene = await page.evaluate(() => captureScene()), onx = 100, onz = 10, ocells = onx * onz;
+  oput('scene.json', JSON.stringify(fscene)); oput('constant/g', 'value           (0 -9.81 0);\n'); oput('system/controlDict', 'endTime 10;\n');
+  oput('system/blockMeshDict', 'vertices\n(\n    (0 0 0) (' + fscene.domain.L + ' 0 0)\n);\nblocks\n(\n    hex (0 1 2 3 4 5 6 7) (100 10 1) simpleGrading (1 1 1)\n);\n');
+  oput('system/fluidCells', ocells + '\n(\n' + Array.from({ length: ocells }, (_, k) => k).join(' ') + '\n)\n');
+  oput('10/alpha.water', 'internalField   nonuniform List<scalar>\n' + ocells + '\n(\n' + Array.from({ length: ocells }, (_, k) => (k < 4 * onx ? 1 : 0)).join('\n') + '\n)\n;\n'); oput('10/U', 'internalField   uniform (0.25 0 0);\n');
+  fs.writeFileSync(path.join(herePath, oldId, 'run.json'), JSON.stringify({ id: oldId, model: 'flume', name: 'old', engine: 'openfoam', state: 'done', submitted: 1, started: 1, finished: 2 }));
+  const oldRun = (await main(({}, id) => global.sedimentTest.runStatus([id]), oldId)).runs[0];
+  await main(({}) => global.sedimentTest.showModel('coast')); await ready('coast');
+  await main(({}, id) => global.sedimentTest.openRunResult(id), oldId).catch(() => {});
+  const oldShown = await page.waitForFunction(() => location.hostname === 'flume' && typeof booted !== 'undefined' && booted && !document.getElementById('compare').hidden && /1,000 cells/.test(document.getElementById('of-result-text').textContent), null, { timeout: 60000 }).then(() => true, () => false);
+  check(oldRun.result && oldShown && fs.existsSync(path.join(oldCase, 'result.json')), 'an older flume run gets its result when it is opened, with the comparison over the flume', oldShown ? 'shown' : 'not shown');
+
   // 5f. the note that a run has finished stands on the page, and its button opens the result
   await main(({}) => global.sedimentTest.showModel('flume')); await ready('flume');
   const noted = await main(({}, r) => global.sedimentTest.notify(r), hr || {});

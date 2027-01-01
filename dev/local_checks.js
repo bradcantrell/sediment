@@ -1,15 +1,16 @@
 // Checks of the runner for this computer (local.js) and the result maker (results.js), without the window.
-//   node dev/local_checks.js [quick|xbeach|openfoam|split ...]      no argument: all that can run here
+//   node dev/local_checks.js [quick|xbeach|openfoam|split|flume ...]      no argument: all that can run here
 // quick needs no solver. xbeach needs XBEACH=<program> and COAST=<an exported coast case folder>.
 // openfoam and split (the flow on two cores) need RIVER=<an exported river case folder> and OpenFOAM in
 // OPENFOAM (default /opt/openfoam14). They run a coarse copy of the case for a few iterations.
+// flume needs FLUME=<an exported flume case folder> and runs it as it is, so export a short one with few cells.
 // Each part keeps to its own temporary folder, so parts can run side by side. Python makes the ZIPs.
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const local = require(process.env.LOCAL_JS || '../local.js');     // LOCAL_JS: the one inside a packaged app.asar
 const WIN = process.platform === 'win32', PY = WIN ? 'python' : 'python3';
 const OPENFOAM = process.env.OPENFOAM || '/opt/openfoam14';
-const can = { quick: true, xbeach: !!(process.env.XBEACH && process.env.COAST), openfoam: !!process.env.RIVER && fs.existsSync(OPENFOAM), split: !!process.env.RIVER && fs.existsSync(OPENFOAM) };
+const can = { quick: true, xbeach: !!(process.env.XBEACH && process.env.COAST), openfoam: !!process.env.RIVER && fs.existsSync(OPENFOAM), split: !!process.env.RIVER && fs.existsSync(OPENFOAM), flume: !!process.env.FLUME && fs.existsSync(OPENFOAM) };
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(can).filter(k => can[k]);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sediment-local-'));
 let fails = 0;
@@ -113,8 +114,22 @@ async function river(cores) {
   if (r.state !== 'done') console.log(local.log(s.folder, id, 25).lines.join('\n'));
 }
 
+// the flume on two cores, and its result
+async function flume() {
+  const files = readCase(process.env.FLUME, p => !/^(constant\/polyMesh|log\.|[1-9]|0\.|processor|postProcessing|result)/.test(p));
+  const s = S({ openfoam: OPENFOAM, cores: 2, folder: path.join(tmp, 'fl') }), t = Date.now(), id = local.submit(s, 'flume', 'short flume', zip(files), local.start).id, r = await until(s.folder, id, ['done', 'failed'], 400);
+  const c = path.join(s.folder, id, 'case'), same = r.state === 'done' ? sameResult(c) : { ok: false, text: r.error };
+  check(r.state === 'done' && r.result && same.ok && same.res.saves === 0 && same.res.surface, 'OpenFOAM runs the flume here on 2 cores, averaged every step', Math.round((Date.now() - t) / 1000) + ' s, ' + same.text);
+  // a run from before results: none written, no averages kept
+  if (r.state !== 'done') return console.log(local.log(s.folder, id, 25).lines.join('\n'));
+  fs.rmSync(path.join(c, 'result.json')); const f = path.join(s.folder, id, 'run.json'), run = JSON.parse(fs.readFileSync(f, 'utf8')); run.result = false; fs.writeFileSync(f, JSON.stringify(run));
+  for (const e of fs.readdirSync(c)) if (/^[0-9.]+$/.test(e)) for (const n of fs.readdirSync(path.join(c, e))) if (/Mean/.test(n)) fs.rmSync(path.join(c, e, n));
+  const listed = local.status(s.folder, [id]).runs[0].result, res = local.result(s.folder, id).result;
+  check(listed && res.saves > 1 && same.res.cells === res.cells, 'an older flume run gets its result when it is asked for', res.saves + ' moments');
+}
+
 (async () => {
-  for (const p of parts) { if (!can[p]) { check(false, p + ' cannot run here', 'see the top of this file'); continue; } await { quick, xbeach, openfoam: () => river(1), split: () => river(2) }[p](); }
+  for (const p of parts) { if (!can[p]) { check(false, p + ' cannot run here', 'see the top of this file'); continue; } await { quick, xbeach, openfoam: () => river(1), split: () => river(2), flume }[p](); }
   if (!process.env.LEAVE) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); else console.log('  note  left in ' + tmp);
   console.log(fails ? 'LOCAL FAIL — ' + fails + ' check(s)' : 'LOCAL PASS');
   process.exit(fails ? 1 : 0);

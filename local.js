@@ -137,9 +137,12 @@ function describe(d) {
   }
   // Said here and not written down: a computer that slept looks the same for a few seconds.
   if (LIVE.has(r.state) && !alive(d)) { r.error = r.state === 'queued' ? 'the run never started' : 'the run stopped without finishing (was the computer restarted?)'; r.state = 'failed'; r.finished = r.finished || r.started || r.submitted; r.lost = true; }
+  if (flumeDone(r)) r.result = true;
   r.now = now();
   return r;
 }
+// Flume runs from before the page could show their result have none written. It is made when it is asked for.
+const flumeDone = (r) => !!r && r.model === 'flume' && r.state === 'done';
 function runDir(folder, id) {
   if (!ID.test(id || '')) throw new Error('not a run id: ' + id);
   const d = path.join(folder, id);
@@ -160,6 +163,7 @@ function log(folder, id, lines) {
 }
 function result(folder, id) {
   const f = path.join(runDir(folder, id), 'case', 'result.json');
+  if (!fs.existsSync(f) && flumeDone(readJson(path.join(folder, id, 'run.json')))) require('./results').flume(path.dirname(f));
   if (!fs.existsSync(f)) throw new Error('this run has no result.json');
   const x = readJson(f); if (!x) throw new Error('result.json could not be read');
   return { ok: true, id, result: x };

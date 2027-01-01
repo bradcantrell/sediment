@@ -87,10 +87,76 @@ async function river(dir) {
     domain: { w: W, h: H }, grid: { nx: GX, ny: GY }, inflow: r4(inflow), ux: mean(su), uy: mean(sv), wet: Array.from(sw, w => (w > 0 ? 1 : 0)), scene: scene(dir) });
 }
 
-// The result of a finished case, or null for a model with no result to open (the flume, for now).
+// The flume: OpenFOAM's water, its velocity and its surface, on the cells of the page. A case exported before
+// the averaging was in it has only the moments it saved, and those are averaged instead.
+function flume(dir) {
+  const at = (...p) => path.join(dir, ...p), text = (...p) => fs.readFileSync(at(...p), 'utf8'), has = (...p) => fs.existsSync(at(...p));
+  const r5 = (x) => Math.round(x * 1e5) / 1e5;
+  const mesh = text('system', 'blockMeshDict'), hex = /hex\s*\([^)]*\)\s*\((\d+)\s+(\d+)\s+1\)/.exec(mesh), len = /\(0 0 0\)\s*\(([0-9.e+-]+) 0 0\)/.exec(mesh);
+  if (!hex || !len) throw new Error('system/blockMeshDict does not say how large the flume is');
+  const NX = Number(hex[1]), NZ = Number(hex[2]), DX = Number(len[1]) / NX;
+  const ids = text('system', 'fluidCells'), fluid = ids.slice(ids.lastIndexOf('\n(') + 2, ids.lastIndexOf(')')).trim().split(/\s+/).map(Number), n = fluid.length;
+  const wave = has('constant', 'waveProperties'), up = /value\s*\(0 0 -/.test(text('constant', 'g')) ? 2 : 1;     // openfoam.com turns waves to z up
+  const times = fs.readdirSync(dir).filter(d => /^[0-9]+(\.[0-9]+)?(e[+-]?[0-9]+)?$/.test(d) && Number(d) > 0 && has(d, 'U')).sort((a, b) => a - b);
+  if (!times.length) throw new Error('OpenFOAM wrote no solution');
+  const last = times[times.length - 1], m = /fieldAverage;[^}]*?(?:startTime|timeStart)\s+([0-9.eE+-]+)\s*;/.exec(text('system', 'controlDict')), start = m ? Number(m[1]) : Number(last) / 2;
+  // the internalField of a field, binary or text, as one flat list
+  const cells = (t, name, parts) => {
+    const b = fs.readFileSync(at(t, name)), i = b.indexOf('internalField'), head = b.toString('latin1', i, b.indexOf('\n', i));
+    if (i < 0) throw new Error(name + ' has no field in it');
+    if (!head.includes('nonuniform')) { const v = head.split('uniform')[1].replace(/[();]/g, ' ').trim().split(/\s+/).map(Number); return Float64Array.from({ length: n * parts }, (_, k) => v[k % parts]); }
+    const open = b.indexOf('(', i), count = Number(/(\d+)\s*$/.exec(b.toString('latin1', i, open))[1]);
+    if (count !== n) throw new Error(name + ' has ' + count + ' cells, the case has ' + n);
+    if (/format\s+binary/.test(b.toString('latin1', 0, i))) return new Float64Array(new Uint8Array(b.subarray(open + 1, open + 1 + 8 * n * parts)).buffer);
+    return Float64Array.from(b.toString('latin1', open + 1, b.indexOf(';', open)).replace(/[()]/g, ' ').trim().split(/\s+/), Number);
+  };
+  let water = new Float64Array(n), s2 = new Float64Array(n), saves = 0; const qx = new Float64Array(n), qz = new Float64Array(n);
+  const mean = ['alphaMean.water', 'alpha.waterMean'].find(f => has(last, f));
+  if (mean && has(last, 'waterUMean') && has(last, 'waterSpeedSquaredMean')) {
+    water = cells(last, mean, 1); s2 = cells(last, 'waterSpeedSquaredMean', 1);
+    const q = cells(last, 'waterUMean', 3); for (let c = 0; c < n; c++) { qx[c] = q[3 * c]; qz[c] = q[3 * c + up]; }
+  } else {
+    const use = times.filter(t => Number(t) >= start - 1e-9); saves = use.length;
+    for (const t of use) {
+      const a = cells(t, 'alpha.water', 1), q = cells(t, 'U', 3);
+      for (let c = 0; c < n; c++) { const w = a[c] / saves, x = q[3 * c], y = q[3 * c + 1], z = q[3 * c + 2]; water[c] += w; qx[c] += w * x; qz[c] += w * (up === 2 ? z : y); s2[c] += w * (x * x + y * y + z * z); }
+    }
+  }
+  // the surface in each column: the water above the floor, with whatever solid stands in or under it
+  const label = new Int32Array(NX * NZ).fill(-1), eta = []; fluid.forEach((f, c) => { label[f] = c; });
+  for (let i = 0; i < NX; i++) {
+    let top = -1, deep = 0, solid = 0;
+    for (let k = 0; k < NZ; k++) { const c = label[i + NX * k]; if (c >= 0) { deep += Math.min(Math.max(water[c], 0), 1); if (water[c] >= 0.5) top = k; } }
+    for (let k = 0; k <= top; k++) if (label[i + NX * k] < 0) solid++;
+    eta.push(top >= 0 ? r5((deep + solid) * DX) : -1);
+  }
+  // maps of at most 480 by 160 blocks of cells
+  const BX = Math.ceil(NX / 480), BZ = Math.ceil(NZ / 160), MX = Math.ceil(NX / BX), MZ = Math.ceil(NZ / BZ), N = MX * MZ;
+  const count = new Float64Array(N), A = new Float64Array(N), X = new Float64Array(N), Z = new Float64Array(N), Q = new Float64Array(N);
+  for (let c = 0; c < n; c++) { const b = Math.floor(fluid[c] % NX / BX) + MX * Math.floor(Math.floor(fluid[c] / NX) / BZ); count[b]++; A[b] += water[c]; X[b] += qx[c]; Z[b] += qz[c]; Q[b] += s2[c]; }
+  const over = (v, root) => Array.from(v, (x, k) => (!count[k] || A[k] < 1e-3 * count[k] ? 0 : r4(root ? Math.sqrt(Math.max(x, 0) / A[k]) : x / A[k])));
+  // the surface at the points along the flume over the same time, at most every fiftieth of a second
+  let surface = null; const pp = at('postProcessing', 'surface');
+  const runs = fs.existsSync(pp) ? fs.readdirSync(pp).filter(d => has('postProcessing', 'surface', d, 'height.dat')).sort((a, b) => a - b) : [];
+  if (runs.length) {
+    const x = [], t = [], h = [], every = Math.max(0.02, (Number(last) - start) / 600); let due = start;
+    for (const line of text('postProcessing', 'surface', runs[runs.length - 1], 'height.dat').split('\n')) {
+      if (line[0] === '#') { const p = /Location\s+\d+\s*:\s*(?:x = )?\(?\s*([0-9.eE+-]+)/.exec(line); if (p) x.push(r4(Number(p[1]))); continue; }
+      const v = line.trim().split(/\s+/).map(Number); if (v.length < 3 || v[0] < due - 1e-9) continue;
+      t.push(Math.round(v[0] * 1000) / 1000); h.push(v.filter((_, k) => k >= 2 && k % 2 === 0).map(r5));
+      while (due <= v[0] + 1e-9) due += every;
+    }
+    if (t.length && h.every(a => a.length === x.length)) surface = { x, t, eta: h };
+  }
+  return write(dir, { kind: 'openfoam-result', v: 1, tab: 'flume', solver: 'OpenFOAM', made: stamp(), flow: wave ? 'wave' : 'river', time: Number(last), from: start, saves, cells: n,
+    grid: { nx: NX, nz: NZ, dx: DX }, map: { nx: MX, nz: MZ, bx: BX, bz: BZ }, water: Array.from(A, (a, k) => (count[k] ? r4(a / count[k]) : -1)), ux: over(X), uz: over(Z), speed: over(Q, true), eta, surface, scene: scene(dir) });
+}
+
+// The result of a finished case, or null for a model that has none.
 async function make(model, dir) {
   if (model === 'coast') return xbeach(dir);
   if (model === 'river') return river(dir);
+  if (model === 'flume') return flume(dir);
   return null;
 }
-module.exports = { make };
+module.exports = { make, flume };
