@@ -148,7 +148,9 @@ function flume(dir) {
     }
     if (t.length && h.every(a => a.length === x.length)) surface = { x, t, eta: h };
   }
-  return write(dir, { kind: 'openfoam-result', v: 1, tab: 'flume', solver: 'OpenFOAM', made: stamp(), flow: wave ? 'wave' : 'river', time: Number(last), from: start, saves, cells: n,
+  // the still water it started from: [from, to, level] along the flume
+  const still = [...(has('system', 'setFieldsDict') ? text('system', 'setFieldsDict') : '').matchAll(/box\s*\((\S+) (\S+) \S+\)\s*\((\S+) (\S+) \S+\)/g)].map(b => [r4(Math.max(Number(b[1]), 0)), r4(Math.min(Number(b[3]), NX * DX)), r4(Number(b[4]))]);
+  return write(dir, { kind: 'openfoam-result', v: 1, tab: 'flume', solver: 'OpenFOAM', made: stamp(), flow: wave ? 'wave' : 'river', time: Number(last), from: start, still, saves, cells: n,
     grid: { nx: NX, nz: NZ, dx: DX }, map: { nx: MX, nz: MZ, bx: BX, bz: BZ }, water: Array.from(A, (a, k) => (count[k] ? r4(a / count[k]) : -1)), ux: over(X), uz: over(Z), speed: over(Q, true), eta, surface, scene: scene(dir) });
 }
 
